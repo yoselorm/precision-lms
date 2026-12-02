@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, Link } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { CheckCircle2, Circle, PlayCircle, FileText, File, HelpCircle, ArrowLeft, ArrowRight, Lock, Tag, ExternalLink, Paperclip, Download, Layers, Clock, Award, Eye, Loader2, X } from "lucide-react";
 import { selectCourseById, selectCoursesStatus, fetchCourseContent } from "../store/slices/coursesSlice";
@@ -19,6 +19,7 @@ import { RatingSummary, StarRating } from "../components/Stars";
 import ModalOverlay from "../components/ModalOverlay";
 import { selectMyRating } from "../store/slices/ratingsSlice";
 import { fetchQuizAttempts, selectQuizAttempts } from "../store/slices/quizAttemptsSlice";
+import { fetchMyCertificates, selectIssuedCertificates } from "../store/slices/certificatesSlice";
 import { pushToast } from "../store/slices/uiSlice";
 import { COMPLETE_SHARE, markCourseStarted } from "../utils/watchProgress";
 import { bunnyEmbedUrl } from "../utils/videoEmbed";
@@ -127,10 +128,16 @@ export default function CoursePlayer({ onMenuClick }) {
   const advancing = useRef(false);
   // "Rate this course" — opens by itself when the learner finishes the course.
   const [ratingOpen, setRatingOpen] = useState(false);
+  // Finished during this visit — the server may take a moment to issue the
+  // certificate, so the certificate card keeps checking for a while.
+  const [justCompleted, setJustCompleted] = useState(false);
   const enrollmentStatus = enrollment?.status;
   const previousStatus = useRef(enrollmentStatus);
   useEffect(() => {
-    if (previousStatus.current && previousStatus.current !== "completed" && enrollmentStatus === "completed") setRatingOpen(true);
+    if (previousStatus.current && previousStatus.current !== "completed" && enrollmentStatus === "completed") {
+      setRatingOpen(true);
+      setJustCompleted(true);
+    }
     previousStatus.current = enrollmentStatus;
   }, [enrollmentStatus]);
   const myRating = useSelector((state) => selectMyRating(state, courseId));
@@ -337,6 +344,7 @@ export default function CoursePlayer({ onMenuClick }) {
                 <X size={16} />
               </button>
             </div>
+            {enrollment?.status === "completed" && <CourseCertificate courseId={course.id} justCompleted={justCompleted} className="mb-4" />}
             <MyCourseRating courseId={course.id} compact />
           </div>
         </ModalOverlay>
@@ -382,6 +390,9 @@ export default function CoursePlayer({ onMenuClick }) {
                   </>
                 )}
               </button>
+            )}
+            {enrollment?.status === "completed" && !ratingOpen && (
+              <CourseCertificate courseId={course.id} justCompleted={justCompleted} className="mb-4" />
             )}
           </>
         )}
@@ -635,6 +646,80 @@ export default function CoursePlayer({ onMenuClick }) {
 // videos, quizzes or assignments. Anyone can see it; only learners get an
 // Enroll button. Enrolled learners see it too while the course's materials
 // can't be loaded from the server.
+// The learner's certificate for a course they've completed. The server issues
+// it (and renders its PDF) after completion, possibly a little later, so the
+// issued list is re-fetched every few seconds until the PDF is there — a few
+// tries right after finishing, one fresh look for a course finished earlier.
+// Learners can't tell whether a course awards a certificate, so nothing is
+// shown when none turns up.
+const CERT_RETRY_MS = 5000;
+const CERT_TRIES = 6;
+
+function CourseCertificate({ courseId, justCompleted, className = "" }) {
+  const dispatch = useDispatch();
+  const certificate = useSelector((state) => selectIssuedCertificates(state).find((c) => c.courseId === courseId));
+  const issued = !!certificate;
+  const ready = !!certificate?.pdfUrl;
+  const [checking, setChecking] = useState(!ready);
+
+  useEffect(() => {
+    if (ready) {
+      setChecking(false);
+      return undefined;
+    }
+    const tries = justCompleted || issued ? CERT_TRIES : 1;
+    let cancelled = false;
+    let timer;
+    setChecking(true);
+    const attempt = async (n) => {
+      await dispatch(fetchMyCertificates());
+      if (cancelled) return;
+      if (n + 1 < tries) timer = setTimeout(() => attempt(n + 1), CERT_RETRY_MS);
+      else setChecking(false);
+    };
+    attempt(0);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [dispatch, courseId, justCompleted, issued, ready]);
+
+  if (!issued && !(checking && justCompleted)) return null;
+
+  return (
+    <div className={`rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 ${className}`}>
+      <p className="flex items-center gap-1.5 text-xs font-bold text-amber-900">
+        <Award size={14} className="shrink-0" /> {issued ? "Certificate earned" : "Checking for your certificate..."}
+      </p>
+      {ready ? (
+        <a
+          href={certificate.pdfUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg bg-brand-700 px-3 py-2 text-xs font-semibold text-white hover:bg-brand-800"
+        >
+          <Download size={13} /> Download certificate
+        </a>
+      ) : issued ? (
+        <p className="mt-1 flex items-center gap-1.5 text-[11px] text-amber-800">
+          {checking ? (
+            <>
+              <Loader2 size={12} className="animate-spin" /> Preparing your certificate...
+            </>
+          ) : (
+            "Your certificate is being prepared — download it from My Certificates soon."
+          )}
+        </p>
+      ) : null}
+      {issued && (
+        <Link to="/certificates" className="mt-1.5 block text-center text-[11px] font-semibold text-amber-900 hover:underline">
+          View in My Certificates
+        </Link>
+      )}
+    </div>
+  );
+}
+
 function CourseOverview({ course, topics, currentUser, enrollment, enrolling, onEnroll, onBack }) {
   const navigate = useNavigate();
   const goTo = (tab) => navigate("/login", { state: { from: `/course/${course.id}`, tab } });
