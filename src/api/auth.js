@@ -34,15 +34,3 @@ export function logout(guard, token) {
   return apiRequest(guard === "admin" ? "/admin/logout" : "/logout", { method: "POST", token });
 }
 
-// Admin "preview as": issues a short-lived user token for `userId`, then
-// loads that user's full record with it. Both calls are made explicitly with
-// the given tokens since the session token is about to change.
-export async function impersonate(userId, adminToken) {
-  const data = await apiRequest(`/v1/admin/users/${userId}/impersonate`, { method: "POST", token: adminToken });
-  const user = await apiRequest("/me", { token: data.token });
-  return { user, token: data.token, tokenId: data.token_id };
-}
-
-export function stopImpersonation(tokenId, adminToken) {
-  return apiRequest("/v1/admin/impersonation/stop", { method: "POST", body: { token_id: tokenId }, token: adminToken });
-}

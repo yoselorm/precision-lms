@@ -2,7 +2,7 @@ import { createSlice } from "@reduxjs/toolkit";
 import * as api from "../../api/learning";
 import { normalizeQuizAttempts } from "../../api/normalize";
 import { apiThunk } from "../apiThunk";
-import { logout, startPreview, stopPreview } from "./authSlice";
+import { logout } from "./authSlice";
 
 // The signed-in learner's past attempts per quiz, from the server, keyed by
 // owner ("topic:<id>", "lesson:<id>", "course:<id>", "class:<id>").
@@ -42,8 +42,6 @@ const quizAttemptsSlice = createSlice({
         const key = attemptKey(action.meta.arg.owner);
         if (state.byKey[key]) state.byKey[key].status = "failed";
       })
-      .addCase(startPreview.fulfilled, () => initialState)
-      .addCase(stopPreview.fulfilled, () => initialState)
       .addCase(logout, () => initialState);
   },
 });

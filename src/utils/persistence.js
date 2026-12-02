@@ -5,7 +5,7 @@
 // SCHEMA_VERSION must bump whenever the persisted shape changes, so stale
 // saved state is discarded instead of loaded into the wrong shape.
 const STORAGE_KEY = "afenet-lms:store";
-const SCHEMA_VERSION = 13;
+const SCHEMA_VERSION = 14;
 
 export function loadState() {
   try {

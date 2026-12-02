@@ -33,7 +33,7 @@ function firstValidationMessage(body) {
 // `body` may be a FormData (file uploads) — the browser then sets the
 // multipart Content-Type itself. `raw` returns the whole envelope, for
 // paginated lists that need `meta`. `token` overrides the session token
-// (used while switching identities for admin impersonation).
+// (used by logout, after the session has already been cleared).
 export async function apiRequest(path, { method = "GET", body, auth = true, raw = false, token: tokenOverride } = {}) {
   const headers = { Accept: "application/json" };
   const isForm = typeof FormData !== "undefined" && body instanceof FormData;

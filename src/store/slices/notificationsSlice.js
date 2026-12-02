@@ -2,7 +2,7 @@ import { createSlice } from "@reduxjs/toolkit";
 import * as api from "../../api/notifications";
 import { normalizeNotification } from "../../api/normalize";
 import { apiThunk, guardOf } from "../apiThunk";
-import { logout, startPreview, stopPreview } from "./authSlice";
+import { logout } from "./authSlice";
 
 const PAGE_SIZE = 20;
 
@@ -79,8 +79,6 @@ const notificationsSlice = createSlice({
         state.unreadCount = 0;
       })
       // Another account's notifications don't carry over.
-      .addCase(startPreview.fulfilled, () => initialState)
-      .addCase(stopPreview.fulfilled, () => initialState)
       .addCase(logout, () => initialState);
   },
 });

@@ -5,7 +5,7 @@ import { ApiError } from "../../api/client";
 import { normalizeRating } from "../../api/normalize";
 import { apiThunk } from "../apiThunk";
 import { upsertCourses } from "./coursesSlice";
-import { logout, startPreview, stopPreview } from "./authSlice";
+import { logout } from "./authSlice";
 
 const PAGE_SIZE = 10;
 
@@ -128,12 +128,6 @@ const ratingsSlice = createSlice({
         Object.values(state.byCourse).forEach((list) => {
           list.items = list.items.filter((r) => r.id !== id);
         });
-      })
-      .addCase(startPreview.fulfilled, (state) => {
-        state.mine = {};
-      })
-      .addCase(stopPreview.fulfilled, (state) => {
-        state.mine = {};
       })
       .addCase(logout, () => initialState);
   },

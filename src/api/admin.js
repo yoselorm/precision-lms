@@ -1,6 +1,6 @@
-import { apiRequest, fetchAllPages, toQuery } from "./client";
+import { apiRequest, fetchAllPages } from "./client";
 
-// Admin-only access control and audit trail.
+// Admin-only access control (roles and permissions).
 
 export function listRoles() {
   return fetchAllPages("/v1/admin/roles");
@@ -22,10 +22,4 @@ export function deleteRole(id) {
 
 export function listPermissions() {
   return fetchAllPages("/v1/admin/permissions");
-}
-
-// One page of the audit log, newest first. Returns the full envelope so the
-// caller gets `meta` for paging.
-export function listAuditLogs({ page = 1, action, search } = {}) {
-  return apiRequest(`/v1/admin/audit-logs${toQuery({ page, limit: 25, action, search, sort: "-created_at" })}`, { raw: true });
 }

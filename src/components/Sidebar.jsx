@@ -19,15 +19,10 @@ import {
   UserPlus,
   ClipboardList,
   X,
-  Eye,
-  LogIn,
   KeyRound,
-  History,
   Star,
 } from "lucide-react";
-import { selectCurrentUser, selectRealUser, startPreview, stopPreview, logoutUser } from "../store/slices/authSlice";
-import { pushToast } from "../store/slices/uiSlice";
-import { selectAllUsers } from "../store/slices/usersSlice";
+import { selectCurrentUser, logoutUser } from "../store/slices/authSlice";
 import afenetLogo from "../assets/images/afenet-logo.jpeg";
 
 const baseLinks = [
@@ -48,17 +43,13 @@ const adminLinks = [
   { to: "/admin/reviews", label: "Reviews", icon: Star },
   { to: "/admin/enroll", label: "Enroll users", icon: ClipboardList },
   { to: "/admin/roles", label: "Roles & permissions", icon: KeyRound },
-  { to: "/admin/audit-log", label: "Audit log", icon: History },
 ];
 
 export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile }) {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const currentUser = useSelector(selectCurrentUser);
-  const realUser = useSelector(selectRealUser);
-  const allUsers = useSelector(selectAllUsers);
   const [adminOpen, setAdminOpen] = useState(true);
-  const canPreview = realUser?.role === "admin" || (!realUser && currentUser.role === "admin");
 
   // Trainers only ever see the classes they teach on this page, so the nav
   // label reflects that; admins and learners both get the full, browsable
@@ -83,7 +74,7 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
 
   // Send people back to the sign-in page for their kind of account.
   const handleLogout = () => {
-    const signInPage = (realUser ?? currentUser).role === "admin" ? "/admin/login" : "/login";
+    const signInPage = currentUser.role === "admin" ? "/admin/login" : "/login";
     dispatch(logoutUser());
     navigate(signInPage);
   };
@@ -187,77 +178,11 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
           )}
         </nav>
 
-        {/* Admin-only "preview as" impersonation, so admins can sanity-check
-            other roles' views without every signed-in user being able to
-            hop into anyone else's account. realUser is set while previewing
-            so there's always a way back to the admin's own identity. */}
         <div className="relative border-t border-white/10 bg-black/10 p-3">
-          {realUser && !collapsed && (
-            <div className="mb-2 flex items-center justify-between gap-2 rounded-lg border border-amber-300/30 bg-amber-400/10 px-2.5 py-1.5 text-[10px] font-semibold text-amber-200">
-              <span className="flex min-w-0 items-center gap-1.5">
-                <Eye size={11} className="shrink-0" />
-                <span className="truncate">Previewing as {currentUser.name}</span>
-              </span>
-              <button onClick={() => dispatch(stopPreview())} className="shrink-0 underline hover:text-white">
-                Exit
-              </button>
-            </div>
-          )}
-          {realUser && collapsed && (
-            <button onClick={() => dispatch(stopPreview())} title="Exit preview" className="mx-auto mb-2 flex text-amber-300 hover:text-white">
-              <LogIn size={16} />
-            </button>
-          )}
-
-          {canPreview && (
-            <>
-              {!collapsed && (
-                <p className="mb-1.5 px-1 text-[10px] font-bold uppercase tracking-wider text-brand-200/60">Preview as</p>
-              )}
-              {!collapsed ? (
-                <div className="relative mb-2">
-                  <select
-                    value={currentUser.id}
-                    onChange={async (e) => {
-                      const user = allUsers.find((u) => u.id === e.target.value);
-                      if (!user) return;
-                      const result = await dispatch(startPreview({ userId: user.id }));
-                      if (result.error) dispatch(pushToast({ type: "error", message: result.payload || "Couldn't start the preview." }));
-                      else navigate("/");
-                    }}
-                    className="w-full appearance-none rounded-lg border border-white/15 bg-white/10 px-3 py-2 text-xs font-semibold text-white outline-none cursor-pointer backdrop-blur-sm focus:border-white/40 [&>option]:text-stone-800"
-                  >
-                    {!realUser && <option value={currentUser.id}>{currentUser.name} — you</option>}
-                    {/* After a reload mid-preview the user list can't be refetched (the
-                        session is the previewed user's), so always list them. */}
-                    {realUser && !allUsers.some((u) => u.id === currentUser.id) && (
-                      <option value={currentUser.id}>
-                        {currentUser.name} — {currentUser.role}
-                      </option>
-                    )}
-                    {allUsers.map((u) => (
-                      <option key={u.id} value={u.id}>
-                        {u.name} — {u.role}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown size={14} className="pointer-events-none absolute right-2.5 top-2.5 text-brand-100/70" />
-                </div>
-              ) : (
-                <img
-                  src={currentUser.avatarUrl}
-                  alt={currentUser.name}
-                  className="mx-auto mb-2 h-9 w-9 rounded-full object-cover ring-2 ring-white/25"
-                  title={currentUser.name}
-                />
-              )}
-            </>
-          )}
-
           <button
             onClick={handleLogout}
             title="Log out"
-            className={`mt-2 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-brand-100/70 transition hover:bg-white/10 hover:text-rose-300 ${
+            className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-brand-100/70 transition hover:bg-white/10 hover:text-rose-300 ${
               collapsed ? "justify-center" : ""
             }`}
           >
