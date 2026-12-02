@@ -368,8 +368,7 @@ export function normalizeClass(c) {
     description: c.description || "",
     trainerId: c.trainer?.id || null,
     trainerName: c.trainer?.name || null,
-    // The API doesn't return the mandatory flag on a class's courses yet.
-    courses: c.courses ? c.courses.map((course) => ({ courseId: course.id, mandatory: false })) : null,
+    courses: c.courses ? c.courses.map((course) => ({ courseId: course.id, mandatory: !!course.mandatory })) : null,
     // The roster ({ id, name, email, joinedAt }) comes with a class's
     // detail; lists only carry the count (members stays null then).
     members: c.members ? c.members.map((m) => ({ id: m.id, name: m.name || "Unknown", email: m.email || "", joinedAt: m.joined_at || null })) : null,

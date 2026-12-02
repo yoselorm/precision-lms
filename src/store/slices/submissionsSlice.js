@@ -5,15 +5,21 @@ import { apiThunk } from "../apiThunk";
 import { logout } from "./authSlice";
 
 const initialState = {
-  // Trainers load every submission for an assignment they own. Learners
-  // only see the ones they upload this session — the API has no "my
-  // submissions" list yet.
+  // Trainers load every submission for an assignment they own; learners
+  // load their own across all assignments (fetchMySubmissions).
   submissions: [],
 };
 
 export const fetchSubmissions = apiThunk("submissions/fetch", async ({ assignmentId }) => ({
   assignmentId,
   submissions: await api.listSubmissions(assignmentId),
+}));
+
+// The learner's own submissions. The user stub may be left out (it's the
+// caller), so the caller's id is filled in.
+export const fetchMySubmissions = apiThunk("submissions/fetchMine", async ({ userId }) => ({
+  userId,
+  submissions: await api.listMySubmissions(),
 }));
 
 // Resubmitting replaces the caller's previous file server-side.
@@ -40,6 +46,16 @@ const submissionsSlice = createSlice({
         state.submissions = [
           ...state.submissions.filter((s) => s.refId !== assignmentId),
           ...submissions.map(normalizeSubmission),
+        ];
+      })
+      .addCase(fetchMySubmissions.fulfilled, (state, action) => {
+        const { userId, submissions } = action.payload;
+        state.submissions = [
+          ...state.submissions.filter((s) => s.userId !== userId),
+          ...submissions.map((s) => {
+            const sub = normalizeSubmission(s);
+            return sub.userId ? sub : { ...sub, userId };
+          }),
         ];
       })
       .addCase(addSubmission.fulfilled, (state, action) => {

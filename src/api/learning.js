@@ -153,6 +153,12 @@ export function deleteAssignment(id) {
 }
 
 // ── Submissions ──
+// The signed-in learner's own submissions across every assignment, each with
+// its grade, feedback and status.
+export function listMySubmissions() {
+  return fetchAllPages("/v1/user/submissions");
+}
+
 export function listSubmissions(assignmentId) {
   return apiRequest(`/v1/user/assignments/${assignmentId}/submissions`);
 }

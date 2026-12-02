@@ -6,6 +6,7 @@ import { fetchEnrollments, fetchMyQuizzes } from "./slices/enrollmentsSlice";
 import { fetchAssignments } from "./slices/assignmentsSlice";
 import { fetchCertificates, fetchMyCertificates } from "./slices/certificatesSlice";
 import { fetchDashboard } from "./slices/dashboardSlice";
+import { fetchMySubmissions } from "./slices/submissionsSlice";
 
 const roleOf = (getState) => getState().auth.currentUser?.role;
 
@@ -70,11 +71,15 @@ export const loadMyLearning = () => async (dispatch) => {
 };
 
 // Assignments are listed per class/course for non-admins, so the classes,
-// courses and enrollments they hang off are refreshed first.
+// courses and enrollments they hang off are refreshed first. Learners also
+// get their own submissions, so past work and grades show after a reload.
 export const loadAssignments = () => async (dispatch, getState) => {
   const role = roleOf(getState);
   const jobs = [dispatch(fetchClasses()), dispatch(fetchCourses())];
-  if (role === "learner") jobs.push(dispatch(fetchEnrollments()));
+  if (role === "learner") {
+    jobs.push(dispatch(fetchEnrollments()));
+    jobs.push(dispatch(fetchMySubmissions({ userId: getState().auth.currentUser.id })));
+  }
   await Promise.all(jobs);
   await dispatch(fetchAssignments());
 };
