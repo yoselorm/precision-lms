@@ -10,7 +10,8 @@ import { useConfirm } from "../components/ConfirmDialog";
 import { usePageData } from "../hooks/usePageData";
 import { loadUsers } from "../store/loadAppData";
 
-const ROLES = ["learner", "admin", "trainer"];
+// Admins are separate accounts, managed on the Admins page.
+const ROLES = ["learner", "trainer"];
 
 const ROLE_PILL = {
   learner: "bg-emerald-50 text-emerald-700 border-emerald-200",
@@ -28,12 +29,11 @@ const FILTERS = [
   { id: "all", label: "All" },
   { id: "learner", label: "Learners" },
   { id: "trainer", label: "Trainers" },
-  { id: "admin", label: "Admins" },
   { id: "pending", label: "Pending approval" },
 ];
 
 // A readable temporary password the admin can pass on to the new user.
-function generatePassword() {
+export function generatePassword() {
   const chars = "abcdefghjkmnpqrstuvwxyz23456789";
   return Array.from({ length: 10 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
 }

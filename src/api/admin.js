@@ -1,4 +1,4 @@
-import { apiRequest, fetchAllPages } from "./client";
+import { apiRequest, fetchAllPages, toQuery } from "./client";
 
 // Admin-only access control (roles and permissions).
 
@@ -22,4 +22,16 @@ export function deleteRole(id) {
 
 export function listPermissions() {
   return fetchAllPages("/v1/admin/permissions");
+}
+
+// ── Admin accounts ──
+// One page of admin accounts (15 per page by default) with their roles and
+// permissions. Returns the full envelope so the caller gets `meta`.
+export function listAdmins({ page = 1, search } = {}) {
+  return apiRequest(`/v1/admin/admins${toQuery({ page, search: search || undefined, sort: "name" })}`, { raw: true });
+}
+
+// `roles` are admin-guard role names (e.g. "super-admin").
+export function createAdmin({ name, email, password, roles }) {
+  return apiRequest("/v1/admin/admins", { method: "POST", body: { name, email, password, roles } });
 }

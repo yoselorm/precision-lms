@@ -20,6 +20,7 @@ import {
   ClipboardList,
   X,
   KeyRound,
+  UserCog,
   Star,
 } from "lucide-react";
 import { selectCurrentUser, logoutUser } from "../store/slices/authSlice";
@@ -38,6 +39,7 @@ const adminLinks = [
   { to: "/admin/courses", label: "Courses", icon: BookOpen },
   { to: "/admin/categories", label: "Categories", icon: Tags },
   { to: "/admin/users", label: "Users", icon: UserPlus },
+  { to: "/admin/admins", label: "Admins", icon: UserCog, permission: "manage-admins" },
   { to: "/admin/classes", label: "Classes", icon: CalendarDays },
   { to: "/admin/certificates", label: "Certificates", icon: Award },
   { to: "/admin/reviews", label: "Reviews", icon: Star },
@@ -151,7 +153,9 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
               </button>
               {(adminOpen || collapsed) && (
                 <div className="space-y-1">
-                  {adminLinks.map(({ to, label, icon: Icon }) => (
+                  {adminLinks
+                    .filter((link) => !link.permission || currentUser.permissions?.includes(link.permission))
+                    .map(({ to, label, icon: Icon }) => (
                     <NavLink
                       key={to}
                       to={to}

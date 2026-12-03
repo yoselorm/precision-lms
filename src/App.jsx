@@ -23,6 +23,7 @@ import CertificatesPage from "./pages/CertificatesPage";
 import AdminCertificates from "./pages/AdminCertificates";
 import AdminCategories from "./pages/AdminCategories";
 import AdminRoles from "./pages/AdminRoles";
+import AdminAdmins from "./pages/AdminAdmins";
 import VerifyCertificatePage from "./pages/VerifyCertificatePage";
 import CertificateDesigner from "./pages/CertificateDesigner";
 import TrainerDashboard from "./pages/TrainerDashboard";
@@ -186,6 +187,14 @@ function AppShell() {
             element={
               <RequireRole allowed={["admin"]}>
                 <AdminReviews onMenuClick={() => setMobileOpen(true)} />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/admin/admins"
+            element={
+              <RequireRole allowed={["admin"]}>
+                <AdminAdmins onMenuClick={() => setMobileOpen(true)} />
               </RequireRole>
             }
           />
