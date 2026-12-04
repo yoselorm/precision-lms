@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from "react";
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route, Navigate, matchPath, useLocation } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import Sidebar from "./components/Sidebar";
 import PublicShell from "./components/PublicShell";
 import LoginPage from "./pages/LoginPage";
+import AcceptInvitationPage from "./pages/AcceptInvitationPage";
 import LandingPage from "./pages/LandingPage";
 import PendingApprovalPage from "./pages/PendingApprovalPage";
 import LearnerDashboard from "./pages/LearnerDashboard";
@@ -244,11 +245,26 @@ function PublicRoutes() {
   );
 }
 
+// Admin invitation links — the backend's /admin/accept-invite?token=…, plus
+// path forms. Handled before the signed-in/signed-out split so the page works
+// either way and stays put while accepting switches the session.
+const INVITATION_PATHS = ["/admin/accept-invite", "/invitations/:token", "/invite/:token", "/accept-invitation/:token", "/admin/invitations/:token"];
+
+function invitationToken({ pathname, search }) {
+  for (const path of INVITATION_PATHS) {
+    const match = matchPath(path, pathname);
+    if (match) return match.params.token || new URLSearchParams(search).get("token") || "";
+  }
+  return null;
+}
+
 export default function App() {
   const dispatch = useDispatch();
   const isAuthenticated = useSelector(selectIsAuthenticated);
   const currentUser = useSelector(selectCurrentUser);
   const token = useSelector(selectAuthToken);
+  const location = useLocation();
+  const inviteToken = invitationToken(location);
 
   // Validate a persisted token once on load (and pick up any status change
   // since last visit); the API client signs the user out if it's expired.
@@ -256,6 +272,15 @@ export default function App() {
     if (token) dispatch(restoreSession());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  if (inviteToken !== null) {
+    return (
+      <>
+        <ToastContainer />
+        <AcceptInvitationPage token={inviteToken} />
+      </>
+    );
+  }
 
   if (!isAuthenticated) {
     return (

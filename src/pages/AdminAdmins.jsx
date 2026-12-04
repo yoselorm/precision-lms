@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { ChevronLeft, ChevronRight, Loader2, Plus, Search, ShieldCheck, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Loader2, Plus, Search, Send, ShieldCheck, X } from "lucide-react";
 import Header from "../components/Header";
 import ModalOverlay from "../components/ModalOverlay";
 import { pushToast } from "../store/slices/uiSlice";
 import { selectCurrentUser } from "../store/slices/authSlice";
 import { generatePassword } from "./AdminUsers";
 import * as adminApi from "../api/admin";
+import AdminInvitations, { InviteAdminModal } from "../components/AdminInvitations";
 
 const inputClass = "w-full rounded-lg border border-stone-200 px-3 py-2 text-sm outline-none focus:border-brand-600";
 const pretty = (name) => name.replace(/-/g, " ");
@@ -119,6 +120,9 @@ export default function AdminAdmins({ onMenuClick }) {
   const [result, setResult] = useState({ status: "loading", admins: [], meta: null, error: "" });
   const [roles, setRoles] = useState(null);
   const [showForm, setShowForm] = useState(false);
+  const [tab, setTab] = useState("admins");
+  const [showInvite, setShowInvite] = useState(false);
+  const [invitesKey, setInvitesKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -159,7 +163,60 @@ export default function AdminAdmins({ onMenuClick }) {
         />
       )}
 
+      {showInvite && roles && (
+        <InviteAdminModal
+          roles={roles}
+          onClose={() => setShowInvite(false)}
+          onSent={() => {
+            setShowInvite(false);
+            setTab("invitations");
+            setInvitesKey((k) => k + 1);
+          }}
+        />
+      )}
+
       <div className="space-y-4 p-4 sm:p-6 lg:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex gap-2">
+            {[
+              ["admins", "Admins"],
+              ["invitations", "Invitations"],
+            ].map(([id, label]) => (
+              <button
+                key={id}
+                onClick={() => setTab(id)}
+                className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
+                  tab === id ? "border-brand-600 bg-brand-50 text-brand-800" : "border-stone-200 bg-white text-stone-600 hover:bg-stone-50"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="flex gap-2">
+            <button
+              onClick={() => setShowForm(true)}
+              disabled={!roles}
+              title="Create the account yourself with a temporary password"
+              className="flex items-center justify-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-60"
+            >
+              <Plus size={14} /> Add admin
+            </button>
+            <button
+              onClick={() => setShowInvite(true)}
+              disabled={!roles}
+              title="Email them a link to set up their own account"
+              className="flex items-center justify-center gap-1.5 rounded-lg bg-brand-700 px-3 py-2 text-xs font-semibold text-white hover:bg-brand-800 disabled:opacity-60"
+            >
+              <Send size={13} /> Invite admin
+            </button>
+          </div>
+        </div>
+
+        {tab === "invitations" && <AdminInvitations reloadKey={invitesKey} />}
+
+        {tab === "admins" && (
+        <>
         <div className="flex flex-col gap-2 sm:flex-row">
           <form
             onSubmit={(e) => {
@@ -184,13 +241,6 @@ export default function AdminAdmins({ onMenuClick }) {
               className="w-full rounded-lg border border-stone-200 bg-white py-2 pl-9 pr-3 text-sm outline-none focus:border-brand-600"
             />
           </form>
-          <button
-            onClick={() => setShowForm(true)}
-            disabled={!roles}
-            className="flex items-center justify-center gap-1.5 rounded-lg bg-brand-700 px-3 py-2 text-xs font-semibold text-white hover:bg-brand-800 disabled:opacity-60"
-          >
-            <Plus size={14} /> Add admin
-          </button>
         </div>
 
         <div className="overflow-x-auto rounded-2xl border border-stone-200 bg-white">
@@ -276,6 +326,8 @@ export default function AdminAdmins({ onMenuClick }) {
               <ChevronRight size={14} />
             </button>
           </div>
+        )}
+        </>
         )}
       </div>
     </div>

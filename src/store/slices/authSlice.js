@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import * as authApi from "../../api/auth";
+import * as adminApi from "../../api/admin";
 import { normalizeUser } from "../../api/normalize";
 
 // No default logged-in user anymore — the app opens signed out so the
@@ -39,6 +40,27 @@ export const restoreSession = createAsyncThunk("auth/restoreSession", async (_, 
   return { user, guard };
 });
 
+// Accepting an admin invitation sets the new admin's password. Anyone already
+// signed in on this browser is signed out first (their token revoked), so
+// the new account starts clean. If the API hands back a session, the new
+// admin is signed straight in; otherwise the caller sends them to the login.
+export const acceptInvitation = createAsyncThunk("auth/acceptInvitation", async ({ token, ...form }, { getState, dispatch, rejectWithValue }) => {
+  try {
+    const data = await adminApi.acceptInvitation(token, form);
+    const previous = getState().auth;
+    if (previous.token) {
+      dispatch(logout());
+      authApi.logout(previous.guard, previous.token).catch(() => {});
+    }
+    const session = data?.token ?? null;
+    let user = data?.admin ?? data?.user ?? null;
+    if (session && !user) user = await authApi.fetchMe("admin", session).catch(() => null);
+    return { user, token: session, guard: "admin" };
+  } catch (err) {
+    return rejectWithValue(err.message);
+  }
+});
+
 // Clear local state even if the server call fails — the user asked to leave.
 export const logoutUser = createAsyncThunk("auth/logoutUser", async (_, { getState, dispatch }) => {
   const { guard, token } = getState().auth;
@@ -68,6 +90,9 @@ const authSlice = createSlice({
       .addCase(registerUser.fulfilled, (state, action) => {
         // Pending trainers get no token — leave them signed out.
         if (action.payload.token) applySession(state, action.payload);
+      })
+      .addCase(acceptInvitation.fulfilled, (state, action) => {
+        if (action.payload.token && action.payload.user) applySession(state, action.payload);
       })
       .addCase(restoreSession.fulfilled, (state, action) => {
         const user = normalizeUser(action.payload.user, action.payload.guard);

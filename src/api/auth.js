@@ -26,8 +26,10 @@ export async function register({ name, email, password, role, department }) {
   return { user: data.user ?? data, token: data.token || null, guard: "user" };
 }
 
-export function fetchMe(guard) {
-  return apiRequest(guard === "admin" ? "/admin/me" : "/me");
+// `token` overrides the session token (a token just handed back by the API,
+// before it's stored).
+export function fetchMe(guard, token) {
+  return apiRequest(guard === "admin" ? "/admin/me" : "/me", { token });
 }
 
 export function logout(guard, token) {
