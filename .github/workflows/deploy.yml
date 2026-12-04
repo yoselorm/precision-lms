@@ -1,0 +1,53 @@
+# Builds the app and uploads it to the LMS droplet on every push to main
+# (or by hand from the Actions tab). The droplet only serves static files
+# with nginx — nothing is built there.
+#
+# Repository secrets:
+#   DEPLOY_SSH_KEY  private key of the droplet's `deploy` user
+#   DEPLOY_HOST     the droplet's address (159.65.90.18)
+# The API address comes from .env.production.
+name: Deploy to droplet
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# One deploy at a time; a newer push waits for the running one.
+concurrency:
+  group: deploy-droplet
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # The same commits are pushed to a personal mirror; only this repo deploys.
+    if: github.repository == 'precisiongistech/afenet-lms'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm run build
+
+      - name: Upload to the droplet
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          HOST: ${{ secrets.DEPLOY_HOST }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -t ed25519 -H "$HOST" >> ~/.ssh/known_hosts
+          SSH="ssh -i $HOME/.ssh/deploy_key"
+          # New hashed assets first, keeping old ones so open tabs can still
+          # load their lazy chunks; then index.html and the rest, which
+          # switches visitors to the new build.
+          # The deploy key is locked to rsync inside /var/www/afenet-lms
+          # (rrsync on the droplet), so paths are relative to that folder.
+          rsync -az -e "$SSH" dist/assets/ "deploy@$HOST:assets/"
+          rsync -az --delete --exclude assets/ -e "$SSH" dist/ "deploy@$HOST:./"

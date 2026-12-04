@@ -22,3 +22,5 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .env
+# build output (deployed by .github/workflows/deploy.yml)
+/dist
