@@ -90,7 +90,7 @@ export default function AdminCategories({ onMenuClick }) {
 
   return (
     <div className="flex h-full flex-1 flex-col overflow-y-auto bg-stone-50">
-      <Header title="Categories" subtitle="The course categories trainers choose from when adding a course." onMenuClick={onMenuClick} />
+      <Header title="Categories" subtitle="The course categories instructors choose from when adding a course." onMenuClick={onMenuClick} />
 
       <div className="mx-auto w-full max-w-3xl space-y-5 p-4 sm:p-6 lg:p-8">
         <form onSubmit={handleAdd} className="space-y-3 rounded-2xl border border-stone-200 bg-white p-5">

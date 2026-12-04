@@ -43,10 +43,10 @@ function DenyCourseModal({ course, isUpdate = false, onDeny, onClose }) {
           </button>
         </div>
         <p className="mb-4 text-xs text-stone-500">
-          "{course.title}" — the trainer will see your feedback and can make changes and resubmit.
+          "{course.title}" — the instructor will see your feedback and can make changes and resubmit.
           {isUpdate && " The live version stays as it is."}
         </p>
-        <label className="mb-1 block text-xs font-semibold text-stone-600">Reason for the trainer</label>
+        <label className="mb-1 block text-xs font-semibold text-stone-600">Reason for the instructor</label>
         <textarea
           value={reason}
           onChange={(e) => setReason(e.target.value)}
@@ -94,18 +94,18 @@ function AssignTrainerModal({ course, onClose }) {
     <ModalOverlay>
       <form onSubmit={handleSubmit} className="w-full max-w-md animate-scale-in rounded-2xl bg-white p-6">
         <div className="mb-1 flex items-center justify-between">
-          <h2 className="text-base font-bold text-stone-900">Assign a trainer</h2>
+          <h2 className="text-base font-bold text-stone-900">Assign an instructor</h2>
           <button type="button" onClick={onClose} className="text-stone-400 hover:text-stone-600">
             <X size={18} />
           </button>
         </div>
-        <p className="mb-4 text-xs text-stone-500">"{course.title}" — the trainer builds its content and submits it for your approval.</p>
+        <p className="mb-4 text-xs text-stone-500">"{course.title}" — the instructor builds its content and submits it for your approval.</p>
         {trainers.length === 0 ? (
-          <p className="text-sm text-rose-600">There are no approved trainers yet — approve or add one under Users first.</p>
+          <p className="text-sm text-rose-600">There are no approved instructors yet — approve or add one under Users first.</p>
         ) : (
           <>
             <label className="mb-1 block text-xs font-semibold text-stone-600">
-              Trainer <span className="text-rose-500">*</span>
+              Instructor <span className="text-rose-500">*</span>
             </label>
             <select
               value={trainerId}
@@ -129,7 +129,7 @@ function AssignTrainerModal({ course, onClose }) {
             disabled={saving || !trainerId}
             className="rounded-lg bg-brand-700 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {saving ? "Assigning..." : "Assign trainer"}
+            {saving ? "Assigning..." : "Assign instructor"}
           </button>
         </div>
       </form>
@@ -175,7 +175,7 @@ export default function AdminCourses({ onMenuClick }) {
   const approveUpdate = async (course) => {
     const ok = await confirm({
       title: `Approve the update to "${course.title}"?`,
-      message: "The trainer's changes will replace the live version that learners see.",
+      message: "The instructor's changes will replace the live version that learners see.",
       confirmLabel: "Approve update",
     });
     if (ok) handleUpdateReview(course, true);
@@ -251,7 +251,7 @@ export default function AdminCourses({ onMenuClick }) {
                           </span>
                         ) : (
                           <span className="mt-0.5 flex w-fit items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[9px] font-bold text-amber-700">
-                            No trainer assigned
+                            No instructor assigned
                           </span>
                         )}
                       </span>
@@ -332,7 +332,7 @@ export default function AdminCourses({ onMenuClick }) {
                             onClick={() => setAssigning(c)}
                             className="flex items-center gap-1 rounded-lg border border-brand-200 bg-brand-50 px-2.5 py-1.5 text-[10px] font-semibold text-brand-800 hover:bg-brand-100"
                           >
-                            <UserPlus size={11} /> {c.createdBy ? "Reassign trainer" : "Assign trainer"}
+                            <UserPlus size={11} /> {c.createdBy ? "Reassign instructor" : "Assign instructor"}
                           </button>
                         )}
                         <button

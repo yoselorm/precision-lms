@@ -112,7 +112,7 @@ export default function ClassesCatalog({ onMenuClick }) {
                   {new Date(cls.endDate).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
                 </p>
                 <p className="flex items-center gap-1.5">
-                  <GraduationCap size={12} /> Trainer: {cls.trainerName ?? "Unassigned"}
+                  <GraduationCap size={12} /> Instructor: {cls.trainerName ?? "Unassigned"}
                 </p>
                 <p className="flex items-center gap-1.5">
                   <Users size={12} /> {cls.memberCount} learner{cls.memberCount === 1 ? "" : "s"}

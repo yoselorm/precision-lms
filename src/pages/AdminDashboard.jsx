@@ -69,8 +69,8 @@ export default function AdminDashboard({ onMenuClick }) {
       <div className="space-y-6 p-4 sm:p-6 lg:p-8">
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
           <StatCard icon={Users} label="Learners" value={stats?.users?.learners ?? 0} accent="#16a34a" />
-          <StatCard icon={GraduationCap} label="Trainers" value={stats?.users?.trainers ?? 0} accent="#7c3aed" />
-          <StatCard icon={Clock} label="Trainers awaiting approval" value={stats?.users?.pending_trainers ?? 0} accent="#d97706" />
+          <StatCard icon={GraduationCap} label="Instructors" value={stats?.users?.trainers ?? 0} accent="#7c3aed" />
+          <StatCard icon={Clock} label="Instructors awaiting approval" value={stats?.users?.pending_trainers ?? 0} accent="#d97706" />
           <StatCard icon={BookOpen} label="Courses" value={courseStats.total} accent="#9333ea" />
           <StatCard icon={CalendarDays} label="Classes" value={stats?.classes?.total ?? classes.length} accent="#0891b2" />
           <StatCard icon={ClipboardList} label="Open assignments" value={stats?.assignments?.open ?? 0} accent="#2563eb" />
@@ -122,7 +122,7 @@ export default function AdminDashboard({ onMenuClick }) {
                     <thead className="border-b border-stone-100 text-[10px] uppercase tracking-wider text-stone-400">
                       <tr>
                         <th className="py-2 pr-2">Class</th>
-                        <th className="py-2 pr-2">Trainer</th>
+                        <th className="py-2 pr-2">Instructor</th>
                         <th className="py-2 pr-2">Learners</th>
                         <th className="py-2 pr-2">Status</th>
                         <th className="py-2" />

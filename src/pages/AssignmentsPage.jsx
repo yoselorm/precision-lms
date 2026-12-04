@@ -584,7 +584,7 @@ export default function AssignmentsPage({ onMenuClick }) {
           isLearner
             ? "Assignments from your courses and classes — submit your work here."
             : currentUser.role === "admin"
-            ? "Every assignment across all courses and classes, with learner submissions. Trainers set them."
+            ? "Every assignment across all courses and classes, with learner submissions. Instructors set them."
             : "Set assignments for your courses or classes, and review what learners submit."
         }
         onMenuClick={onMenuClick}

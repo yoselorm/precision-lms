@@ -111,7 +111,7 @@ export default function CourseFormModal({ onClose, onCreated, editing }) {
           ? `Draft "${form.title}" created — add its topics and lessons, then submit it for approval.`
           : owner
           ? `"${form.title}" was created and assigned to ${owner.name} to build.`
-          : `"${form.title}" was created. Assign a trainer from the course list when you're ready.`,
+          : `"${form.title}" was created. Assign an instructor from the course list when you're ready.`,
       })
     );
     onClose();
@@ -140,7 +140,7 @@ export default function CourseFormModal({ onClose, onCreated, editing }) {
           </p>
         ) : (
           <p className="mb-5 rounded-lg border border-brand-200 bg-brand-50 px-3.5 py-2.5 text-xs font-medium text-brand-800">
-            The trainer you assign builds the course content and submits it back to you for approval. You can also assign a trainer
+            The instructor you assign builds the course content and submits it back to you for approval. You can also assign an instructor
             later from the course list.
           </p>
         )}
@@ -148,16 +148,16 @@ export default function CourseFormModal({ onClose, onCreated, editing }) {
         <div className="space-y-5">
           {!isTrainer && !editing && (
             <div>
-              <Label optional>Assign to trainer</Label>
+              <Label optional>Assign to instructor</Label>
               <select value={trainerId} onChange={(e) => setTrainerId(e.target.value)} className={`${inputClass} ${borderFor(false)}`}>
-                <option value="">Don't assign a trainer yet</option>
+                <option value="">Don't assign an instructor yet</option>
                 {trainers.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.name}
                   </option>
                 ))}
               </select>
-              {trainers.length === 0 && <p className="mt-1 text-xs text-stone-400">There are no approved trainers yet — you can assign one later.</p>}
+              {trainers.length === 0 && <p className="mt-1 text-xs text-stone-400">There are no approved instructors yet — you can assign one later.</p>}
             </div>
           )}
 

@@ -19,12 +19,12 @@ export default function PendingApprovalPage() {
           {isDenied ? <Ban size={24} className="text-rose-600" /> : <Clock size={24} className="text-amber-600" />}
         </div>
         <h1 className="text-lg font-bold text-stone-900">
-          {isDenied ? "Your trainer application wasn't approved" : "Your trainer account is pending approval"}
+          {isDenied ? "Your instructor application wasn't approved" : "Your instructor account is pending approval"}
         </h1>
         <p className="mt-2 text-sm text-stone-500">
           {isDenied
-            ? `Hi ${currentUser?.name?.split(" ")[0]}, an admin has reviewed your trainer signup and it wasn't approved at this time. Reach out to your programme admin if you think this is a mistake.`
-            : `Thanks for signing up, ${currentUser?.name?.split(" ")[0]}. An admin needs to review and approve trainer accounts before you can access class management, materials, or assignments. No action needed on your end.`}
+            ? `Hi ${currentUser?.name?.split(" ")[0]}, an admin has reviewed your instructor signup and it wasn't approved at this time. Reach out to your programme admin if you think this is a mistake.`
+            : `Thanks for signing up, ${currentUser?.name?.split(" ")[0]}. An admin needs to review and approve instructor accounts before you can access class management, materials, or assignments. No action needed on your end.`}
         </p>
         <button
           onClick={() => dispatch(logoutUser())}

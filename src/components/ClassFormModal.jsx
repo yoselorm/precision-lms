@@ -156,7 +156,7 @@ export default function ClassFormModal({ onClose }) {
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold text-stone-600">Trainer</label>
+            <label className="mb-1 block text-xs font-semibold text-stone-600">Instructor</label>
             {isTrainer ? (
               <div className="flex items-center gap-2 rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-sm text-stone-700">
                 {currentUser.avatarUrl && (
@@ -170,7 +170,7 @@ export default function ClassFormModal({ onClose }) {
                 onChange={(e) => update("trainerId", e.target.value)}
                 className="w-full rounded-lg border border-stone-200 px-3 py-2 text-sm outline-none focus:border-brand-600"
               >
-                {trainers.length === 0 && <option value="">No trainers available — add one under Users</option>}
+                {trainers.length === 0 && <option value="">No instructors available — add one under Users</option>}
                 {trainers.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.name}

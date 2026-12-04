@@ -319,7 +319,7 @@ function ClassCourseCard({ cls, entry }) {
         )
       ) : (
         <p className="rounded-xl border border-dashed border-stone-300 px-4 py-3 text-xs text-stone-400">
-          This course was created by another trainer, so its content isn't shown here.
+          This course was created by another instructor, so its content isn't shown here.
         </p>
       )}
     </div>
@@ -397,7 +397,7 @@ export default function ClassMaterialsPage({ onMenuClick }) {
                   <CalendarDays size={12} /> {cls.startDate} — {cls.endDate}
                 </span>
                 <span className="flex items-center gap-1">
-                  <Users size={12} /> {cls.memberCount} learner{cls.memberCount === 1 ? "" : "s"} · trainer {cls.trainerName ?? "—"}
+                  <Users size={12} /> {cls.memberCount} learner{cls.memberCount === 1 ? "" : "s"} · instructor {cls.trainerName ?? "—"}
                 </span>
               </div>
             </div>

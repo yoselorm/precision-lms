@@ -345,14 +345,14 @@ export default function CourseManagePage({ onMenuClick }) {
 
         {isAdmin && (
           <div className="rounded-xl border border-stone-200 bg-white px-4 py-3 text-xs text-stone-500">
-            You're viewing this course as an admin. Course content is created and edited by its trainer.
+            You're viewing this course as an admin. Course content is created and edited by its instructor.
           </div>
         )}
         {isAdmin && course.revision && (
           <div className="flex flex-wrap items-center gap-2">
             {[
               [false, "Live version"],
-              [true, course.revision.status === "pending" ? "Proposed update (awaiting approval)" : "Trainer's unsubmitted changes"],
+              [true, course.revision.status === "pending" ? "Proposed update (awaiting approval)" : "Instructor's unsubmitted changes"],
             ].map(([proposed, label]) => (
               <button
                 key={label}

@@ -663,7 +663,7 @@ export default function QuizzesPage({ onMenuClick }) {
           isLearner
             ? "Every quiz from your courses and classes, in one place."
             : currentUser.role === "admin"
-            ? "Every quiz across all courses and classes. Trainers create and edit them."
+            ? "Every quiz across all courses and classes. Instructors create and edit them."
             : "Create quizzes and attach each one to a topic in your course or to one of your classes."
         }
         onMenuClick={onMenuClick}

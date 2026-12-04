@@ -9,6 +9,7 @@ import ModalOverlay from "../components/ModalOverlay";
 import { useConfirm } from "../components/ConfirmDialog";
 import { usePageData } from "../hooks/usePageData";
 import { loadUsers } from "../store/loadAppData";
+import { roleLabel, withArticle } from "../utils/roles";
 
 // Admins are separate accounts, managed on the Admins page.
 const ROLES = ["learner", "trainer"];
@@ -28,7 +29,7 @@ const STATUS_PILL = {
 const FILTERS = [
   { id: "all", label: "All" },
   { id: "learner", label: "Learners" },
-  { id: "trainer", label: "Trainers" },
+  { id: "trainer", label: "Instructors" },
   { id: "pending", label: "Pending approval" },
 ];
 
@@ -62,7 +63,7 @@ function UserFormModal({ onClose }) {
     // Admin-created accounts are approved immediately, regardless of role —
     // the approval step only applies to trainers who self-signed-up.
     const created = await run(createUser({ ...form, name: form.name.trim(), email: form.email.trim() }), {
-      successMessage: `${form.name} was added as a ${form.role}. They can sign in with ${form.email.trim()} and the temporary password.`,
+      successMessage: `${form.name} was added as ${withArticle(roleLabel(form.role))}. They can sign in with ${form.email.trim()} and the temporary password.`,
     });
     if (created) onClose();
   };
@@ -134,7 +135,7 @@ function UserFormModal({ onClose }) {
             >
               {ROLES.map((r) => (
                 <option key={r} value={r}>
-                  {r}
+                  {roleLabel(r)}
                 </option>
               ))}
             </select>
@@ -174,15 +175,15 @@ export default function AdminUsers({ onMenuClick }) {
   const handleRoleChange = async (user, role) => {
     if (role === user.role) return;
     const ok = await confirm({
-      title: `Make ${user.name} a ${role}?`,
+      title: `Make ${user.name} ${withArticle(roleLabel(role))}?`,
       message:
         role === "trainer"
           ? "They'll be able to create courses and run classes."
-          : "They'll lose trainer access — their courses and classes stay in place.",
-      confirmLabel: `Make ${role}`,
+          : "They'll lose instructor access — their courses and classes stay in place.",
+      confirmLabel: `Make ${roleLabel(role)}`,
     });
     if (!ok) return;
-    await run(updateUserRole({ userId: user.id, role }), { successMessage: `${user.name} is now a ${role}.` });
+    await run(updateUserRole({ userId: user.id, role }), { successMessage: `${user.name} is now ${withArticle(roleLabel(role))}.` });
   };
 
   const handleStatusChange = async (user, status) => {
@@ -191,9 +192,9 @@ export default function AdminUsers({ onMenuClick }) {
         title: `Approve ${user.name}?`,
         message:
           user.status === "denied"
-            ? "They were denied earlier. Approving gives them trainer access to create courses and run classes."
-            : "They'll get trainer access to create courses and run classes.",
-        confirmLabel: "Approve trainer",
+            ? "They were denied earlier. Approving gives them instructor access to create courses and run classes."
+            : "They'll get instructor access to create courses and run classes.",
+        confirmLabel: "Approve instructor",
       });
       if (!ok) return;
     }
@@ -264,7 +265,7 @@ export default function AdminUsers({ onMenuClick }) {
                         className={`cursor-pointer rounded-full border px-2 py-0.5 text-[10px] font-bold capitalize outline-none ${ROLE_PILL[u.role]}`}
                       >
                         <option value="learner">learner</option>
-                        <option value="trainer">trainer</option>
+                        <option value="trainer">instructor</option>
                       </select>
                     </td>
                     <td className="px-4 py-3">
@@ -307,7 +308,7 @@ export default function AdminUsers({ onMenuClick }) {
           </table>
           {filtered.length === 0 && (
             <p className="p-4 text-center text-xs text-stone-400">
-              {usersStatus === "loading" ? "Loading users..." : users.length === 0 ? "No learners or trainers yet." : "No users match this filter."}
+              {usersStatus === "loading" ? "Loading users..." : users.length === 0 ? "No learners or instructors yet." : "No users match this filter."}
             </p>
           )}
         </div>

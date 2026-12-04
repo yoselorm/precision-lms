@@ -6,6 +6,7 @@ import { loginUser, registerUser } from "../store/slices/authSlice";
 import { pushToast } from "../store/slices/uiSlice";
 import afenetLogo from "../assets/images/afenet-logo.jpeg";
 import authHero from "../assets/images/auth-hero.webp";
+import { roleLabel } from "../utils/roles";
 
 function Field({ label, action, children }) {
   return (
@@ -212,9 +213,9 @@ function SignupTab({ onSignedUp }) {
         <div className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-50">
           <Clock size={20} className="text-amber-600" />
         </div>
-        <h2 className="text-sm font-bold text-stone-900">Your trainer account is pending approval</h2>
+        <h2 className="text-sm font-bold text-stone-900">Your instructor account is pending approval</h2>
         <p className="text-xs text-stone-500">
-          Thanks for signing up, {form.name.split(" ")[0]}. An admin must approve trainer accounts before you can sign in. You'll be able to log in as soon as you're approved.
+          Thanks for signing up, {form.name.split(" ")[0]}. An admin must approve instructor accounts before you can sign in. You'll be able to log in as soon as you're approved.
         </p>
         <button
           onClick={onSignedUp}
@@ -287,7 +288,7 @@ function SignupTab({ onSignedUp }) {
                 form.role === r ? "bg-brand-700 text-white shadow-2xs" : "bg-stone-100 text-stone-600 hover:bg-stone-200"
               }`}
             >
-              {r}
+              {roleLabel(r)}
             </button>
           ))}
         </div>
@@ -384,7 +385,7 @@ export default function LoginPage({ portal = "user" }) {
           <p className="mt-6 text-center text-[11px] text-stone-400">
             {isAdminPortal ? (
               <>
-                Learner or trainer?{" "}
+                Learner or instructor?{" "}
                 <Link to="/login" className="font-semibold text-brand-700 hover:underline">
                   Sign in here
                 </Link>

@@ -35,7 +35,7 @@ export default function TopicComments({ courseId, topicId }) {
   if (isAdmin) {
     return (
       <div className="rounded-xl border border-dashed border-stone-300 bg-white p-4 text-xs text-stone-400">
-        Topic discussions are only visible to learners and trainers.
+        Topic discussions are only visible to learners and instructors.
       </div>
     );
   }

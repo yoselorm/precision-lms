@@ -165,7 +165,7 @@ export default function LandingPage() {
       : { icon: Users, value: freeCount, label: "Free courses" },
     { icon: BookOpen, value: courses.length, label: "Courses available" },
     { icon: Layers, value: categories.length, label: "Learning categories" },
-    { icon: GraduationCap, value: trainerCount, label: "Expert trainers" },
+    { icon: GraduationCap, value: trainerCount, label: "Expert instructors" },
   ];
 
   const goCatalog = () => navigate("/catalog");
@@ -288,7 +288,7 @@ export default function LandingPage() {
                 Africa
               </h1>
               <p className="mt-6 max-w-md text-sm leading-relaxed text-stone-600 sm:text-base">
-                Find courses that match your role, learn from experienced public health trainers, and earn certificates
+                Find courses that match your role, learn from experienced public health instructors, and earn certificates
                 as you grow.
               </p>
 
@@ -433,7 +433,7 @@ export default function LandingPage() {
           </h2>
           <p className="mt-5 text-sm leading-relaxed text-stone-600 sm:text-base">
             The African Field Epidemiology Network brings practical, self-paced training to public health professionals
-            across the continent. Every course is built by trainers with real field experience.
+            across the continent. Every course is built by instructors with real field experience.
           </p>
           <p className="mt-4 text-sm leading-relaxed text-stone-600 sm:text-base">
             Track your progress, test your knowledge with quizzes, join instructor-led classes, and earn certificates that

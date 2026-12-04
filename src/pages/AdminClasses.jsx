@@ -21,7 +21,7 @@ export default function AdminClasses({ onMenuClick }) {
       <Header title="Classes" subtitle={`${classes.length} scheduled cohort${classes.length === 1 ? "" : "s"}`} onMenuClick={onMenuClick} />
 
       <div className="space-y-4 p-4 sm:p-6 lg:p-8">
-        <p className="text-xs text-stone-400">Trainers create classes from their Classes page.</p>
+        <p className="text-xs text-stone-400">Instructors create classes from their Classes page.</p>
 
         {classes.length === 0 && (
           <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-8 text-center text-sm text-stone-400">
