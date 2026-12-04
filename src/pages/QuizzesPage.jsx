@@ -119,7 +119,9 @@ function Tabs({ tabs, value, onChange }) {
 // Create or edit a quiz. When creating, the author first picks what the quiz
 // belongs to — a whole course, a topic or lesson within one, or a class.
 // When editing, that target is fixed.
-function QuizEditorModal({ courses, classes, editing, onClose }) {
+// `allowClass` is off for admins: class quizzes are managed by the class's
+// instructor (the backend only has instructor routes for them).
+function QuizEditorModal({ courses, classes, editing, onClose, allowClass = true }) {
   const [run, saving] = useApiAction();
   // Saved quizzes come back without their correct answers, so an edit
   // starts from a blank question list and replaces the quiz on save.
@@ -199,8 +201,8 @@ function QuizEditorModal({ courses, classes, editing, onClose }) {
                 </span>
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {["course", "topic", "lesson", "class"].map((t) => {
+              <div className={`grid grid-cols-2 gap-2 ${allowClass ? "sm:grid-cols-4" : "sm:grid-cols-3"}`}>
+                {(allowClass ? ["course", "topic", "lesson", "class"] : ["course", "topic", "lesson"]).map((t) => {
                   const Icon = TYPE_META[t].icon;
                   return (
                     <button
@@ -474,19 +476,19 @@ function QuizManager({ currentUser }) {
             { id: "class", label: "Class" },
           ]}
         />
-        {!isAdmin && (
-          <button
-            onClick={() => setEditor({ editing: null })}
-            className="flex w-fit items-center gap-1.5 rounded-lg bg-brand-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-brand-800"
-          >
-            <Plus size={14} /> Create quiz
-          </button>
-        )}
+        <button
+          onClick={() => setEditor({ editing: null })}
+          className="flex w-fit items-center gap-1.5 rounded-lg bg-brand-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-brand-800"
+        >
+          <Plus size={14} /> Create quiz
+        </button>
       </div>
 
       {visible.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-8 text-center text-sm text-stone-400">
-          {isAdmin ? "No quizzes here yet." : "No quizzes here yet. Create one and choose whether it belongs to a course or a class."}
+          {isAdmin
+            ? "No quizzes here yet. Create one for a course, a topic or a lesson."
+            : "No quizzes here yet. Create one and choose whether it belongs to a course or a class."}
         </div>
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-stone-200 bg-white">
@@ -531,7 +533,7 @@ function QuizManager({ currentUser }) {
                       >
                         <Eye size={11} /> View
                       </button>
-                      {!isAdmin && (
+                      {!(isAdmin && row.type === "class") && (
                         <>
                           <button
                             onClick={() => setEditor({ editing: row })}
@@ -557,7 +559,9 @@ function QuizManager({ currentUser }) {
         </div>
       )}
 
-      {editor && <QuizEditorModal courses={courses} classes={classes} editing={editor.editing} onClose={() => setEditor(null)} />}
+      {editor && (
+        <QuizEditorModal courses={courses} classes={classes} editing={editor.editing} allowClass={!isAdmin} onClose={() => setEditor(null)} />
+      )}
       {viewing && <QuizPreviewModal row={viewing} onClose={() => setViewing(null)} />}
     </div>
   );
@@ -663,7 +667,7 @@ export default function QuizzesPage({ onMenuClick }) {
           isLearner
             ? "Every quiz from your courses and classes, in one place."
             : currentUser.role === "admin"
-            ? "Every quiz across all courses and classes. Instructors create and edit them."
+            ? "Every quiz across all courses and classes. Create and edit course, topic and lesson quizzes here; class quizzes belong to their instructor."
             : "Create quizzes and attach each one to a topic in your course or to one of your classes."
         }
         onMenuClick={onMenuClick}

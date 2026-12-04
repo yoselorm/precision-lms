@@ -1,10 +1,10 @@
 import React, { useMemo, useState } from "react";
 import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
-import { Plus, Layers, Eye, Check, Ban, Clock, X, UserPlus, GraduationCap } from "lucide-react";
+import { Plus, Layers, Pencil, Check, Ban, Clock, X, UserPlus, GraduationCap } from "lucide-react";
 import Header from "../components/Header";
 import CourseFormModal from "../components/CourseFormModal";
-import { selectAllCourses, selectCoursesStatus, reviewCourse, reviewRevision, setCourseOwner } from "../store/slices/coursesSlice";
+import { selectAllCourses, selectCoursesStatus, reviewCourse, reviewRevision, setCourseOwner, publishCourse } from "../store/slices/coursesSlice";
 import { selectAllCertificates } from "../store/slices/certificatesSlice";
 import { useApiAction } from "../hooks/useApiAction";
 import { selectAllUsers, selectApprovedTrainers } from "../store/slices/usersSlice";
@@ -160,16 +160,23 @@ export default function AdminCourses({ onMenuClick }) {
       successMessage: approve ? `The update to "${course.title}" is now live.` : `The update to "${course.title}" was denied.`,
     });
 
+  // Pending courses are approved directly; drafts and denied courses are
+  // submitted and approved in one go (approval only works from pending).
   const approveCourse = async (course) => {
-    const wasDenied = course.status === "denied";
+    const { status } = course;
+    const empty = course.contentStatus === "succeeded" && !course.topics.some((t) => t.lessons.length);
     const ok = await confirm({
-      title: `Approve "${course.title}"?`,
-      message: wasDenied
-        ? "This course was denied earlier. Approving it publishes it to the catalog as it is now."
-        : "It will be published to the course catalog, where learners can find and enroll in it.",
-      confirmLabel: wasDenied ? "Approve anyway" : "Approve & publish",
+      title: status === "draft" ? `Publish "${course.title}"?` : `Approve "${course.title}"?`,
+      message:
+        (status === "denied"
+          ? "This course was denied earlier. Approving it publishes it to the catalog as it is now."
+          : "It will be published to the course catalog, where learners can find and enroll in it.") +
+        (empty ? " It doesn't have any lessons yet." : ""),
+      confirmLabel: status === "draft" ? "Publish course" : status === "denied" ? "Approve anyway" : "Approve & publish",
     });
-    if (ok) handleStatusChange(course, "approved");
+    if (!ok) return;
+    if (status === "pending") handleStatusChange(course, "approved");
+    else run(publishCourse({ courseId: course.id }), { successMessage: `"${course.title}" is now live in the catalog.` });
   };
 
   const approveUpdate = async (course) => {
@@ -319,6 +326,16 @@ export default function AdminCourses({ onMenuClick }) {
                             </button>
                           </>
                         )}
+                        {status === "draft" && (
+                          <button
+                            onClick={() => approveCourse(c)}
+                            disabled={busy}
+                            title="Publish this course to the catalog"
+                            className="flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-[10px] font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                          >
+                            <Check size={11} /> Publish
+                          </button>
+                        )}
                         {status === "denied" && (
                           <button
                             onClick={() => approveCourse(c)}
@@ -339,7 +356,7 @@ export default function AdminCourses({ onMenuClick }) {
                           onClick={() => navigate(`/admin/courses/${c.id}/manage`)}
                           className="flex items-center gap-1 rounded-lg border border-stone-200 px-2.5 py-1.5 text-[10px] font-semibold text-stone-600 hover:bg-stone-50"
                         >
-                          <Eye size={11} /> View content
+                          <Pencil size={11} /> Manage content
                         </button>
                       </div>
                     </td>

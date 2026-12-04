@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
-import { ArrowLeft, Clock, Ban, CheckCircle2, Circle, PencilLine, Send, Trash2, Radio, Undo2, Loader2, Settings2 } from "lucide-react";
+import { ArrowLeft, Clock, Ban, CheckCircle2, Circle, PencilLine, Send, Trash2, Radio, Undo2, Loader2, Settings2, Rocket } from "lucide-react";
 import Header from "../components/Header";
 import CourseTopicsManager from "../components/CourseTopicsManager";
 import CourseFormModal from "../components/CourseFormModal";
@@ -13,7 +13,9 @@ import {
   startRevision,
   submitRevision,
   discardRevision,
+  publishCourse,
 } from "../store/slices/coursesSlice";
+import { selectAllUsers } from "../store/slices/usersSlice";
 import { useApiAction } from "../hooks/useApiAction";
 import { selectCurrentUser } from "../store/slices/authSlice";
 import { pushToast } from "../store/slices/uiSlice";
@@ -140,6 +142,63 @@ function DeleteCourseButton({ onDelete }) {
   );
 }
 
+// Admins build and publish courses directly: a draft (or denied, or
+// submitted) course goes live with one click, and a live course's content
+// is edited in place.
+function AdminStatusPanel({ course, ownerName, onPublish, busy }) {
+  const checks = getReadinessChecks(course.topics);
+  const ready = checks.every((c) => c.done);
+  const status = course.status;
+
+  if (status === "approved") {
+    return (
+      <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4 text-xs text-emerald-800">
+        <p className="flex items-center gap-2 text-sm font-bold text-emerald-900">
+          <Radio size={15} /> Live in the catalog
+        </p>
+        <p className="mt-1.5">
+          Changes you make to its topics, lessons and quizzes here go live for learners straight away.
+          {course.revision && " Its instructor also has an update open — if that update is approved later, it replaces this content."}
+        </p>
+      </div>
+    );
+  }
+
+  const tone =
+    status === "pending"
+      ? { box: "border-amber-200 bg-amber-50/60", title: "text-amber-900", text: "text-amber-800", icon: Clock }
+      : status === "denied"
+      ? { box: "border-rose-200 bg-rose-50/60", title: "text-rose-900", text: "text-rose-800", icon: Ban }
+      : { box: "border-blue-200 bg-blue-50/60", title: "text-blue-900", text: "text-blue-800", icon: PencilLine };
+  const Icon = tone.icon;
+  const heading =
+    status === "pending" ? "Submitted — awaiting your review" : status === "denied" ? "Denied — not visible to learners" : "Draft — not visible to learners yet";
+
+  return (
+    <div className={`rounded-2xl border p-5 ${tone.box}`}>
+      <p className={`flex items-center gap-2 text-sm font-bold ${tone.title}`}>
+        <Icon size={15} /> {heading}
+      </p>
+      {status === "denied" && <FeedbackBox review={course.review} />}
+      <p className={`mt-2 text-xs ${tone.text}`}>
+        Build its topics, lessons and quizzes below{ownerName ? `, or leave it to ${ownerName}, the assigned instructor` : ""}. Publishing puts it in the
+        catalog for learners.
+      </p>
+      <Checklist checks={checks} />
+      <div className="mt-5 flex flex-wrap gap-2">
+        <button
+          onClick={onPublish}
+          disabled={busy || !ready}
+          title={ready ? undefined : "Complete the checklist first"}
+          className="flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <Rocket size={13} /> {status === "pending" ? "Approve & publish" : "Publish course"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function DraftChecklist({ course, onSaveDraft, onSubmit, onDelete, busy }) {
   const checks = getReadinessChecks(course.topics);
   const ready = checks.every((c) => c.done);
@@ -208,7 +267,7 @@ export default function CourseManagePage({ onMenuClick }) {
   const isAdmin = currentUser.role === "admin";
   const backTo = isAdmin ? "/admin/courses" : "/trainer/courses";
   const backLabel = isAdmin ? "Back to courses" : "Back to my courses";
-  // Admins oversee course content but don't author it — trainers do.
+  const users = useSelector(selectAllUsers);
 
   if (!course && (coursesStatus === "idle" || coursesStatus === "loading")) {
     return (
@@ -285,6 +344,17 @@ export default function CourseManagePage({ onMenuClick }) {
 
   const startUpdate = () => run(startRevision({ courseId: course.id }));
 
+  const ownerName = course.createdBy ? users.find((u) => u.id === course.createdBy)?.name : null;
+  const publish = async () => {
+    const ok = await confirm({
+      title: `Publish "${course.title}"?`,
+      message: "It goes live in the course catalog, where learners can find and enroll in it.",
+      confirmLabel: course.status === "pending" ? "Approve & publish" : "Publish course",
+    });
+    if (!ok) return;
+    await run(publishCourse({ courseId: course.id }), { successMessage: `"${course.title}" is now live in the catalog.` });
+  };
+
   const discardUpdate = async () => {
     const ok = await confirm({
       title: "Discard your changes?",
@@ -300,7 +370,7 @@ export default function CourseManagePage({ onMenuClick }) {
     <div className="flex h-full flex-1 flex-col overflow-y-auto bg-stone-50">
       <Header
         title={course.title}
-        subtitle={isAdmin ? "Read-only view of this course's topics and lessons." : "Build this course's topics and lessons."}
+        subtitle={isAdmin ? "Build and manage this course's topics, lessons and quizzes." : "Build this course's topics and lessons."}
         onMenuClick={onMenuClick}
       />
 
@@ -343,11 +413,7 @@ export default function CourseManagePage({ onMenuClick }) {
           <LiveUpdatePanel course={course} onStart={startUpdate} onSubmit={submitUpdate} onDiscard={discardUpdate} busy={busy} />
         )}
 
-        {isAdmin && (
-          <div className="rounded-xl border border-stone-200 bg-white px-4 py-3 text-xs text-stone-500">
-            You're viewing this course as an admin. Course content is created and edited by its instructor.
-          </div>
-        )}
+        {isAdmin && <AdminStatusPanel course={course} ownerName={ownerName} onPublish={publish} busy={busy} />}
         {isAdmin && course.revision && (
           <div className="flex flex-wrap items-center gap-2">
             {[
@@ -374,7 +440,9 @@ export default function CourseManagePage({ onMenuClick }) {
         {/* A live course's content is only editable (and, for its trainer,
             only readable) through an open update. */}
         {!(!isAdmin && isLive && !course.revision) && (
-          <CourseTopicsManager course={course} readOnly={isAdmin} useRevision={isAdmin ? viewingProposed : isLive} />
+          // Admins edit the course directly; an instructor's proposed update is
+          // theirs to change, so it's shown read-only.
+          <CourseTopicsManager course={course} readOnly={viewingProposed} useRevision={isAdmin ? viewingProposed : isLive} />
         )}
       </div>
 

@@ -111,7 +111,7 @@ export default function CourseFormModal({ onClose, onCreated, editing }) {
           ? `Draft "${form.title}" created — add its topics and lessons, then submit it for approval.`
           : owner
           ? `"${form.title}" was created and assigned to ${owner.name} to build.`
-          : `"${form.title}" was created. Assign an instructor from the course list when you're ready.`,
+          : `"${form.title}" was created as a draft. Add its topics and lessons now and publish it, or assign an instructor to build it.`,
       })
     );
     onClose();
@@ -140,8 +140,8 @@ export default function CourseFormModal({ onClose, onCreated, editing }) {
           </p>
         ) : (
           <p className="mb-5 rounded-lg border border-brand-200 bg-brand-50 px-3.5 py-2.5 text-xs font-medium text-brand-800">
-            The instructor you assign builds the course content and submits it back to you for approval. You can also assign an instructor
-            later from the course list.
+            Build the content yourself and publish it, or assign an instructor to build it and submit it back to you for approval. You can
+            also assign an instructor later from the course list.
           </p>
         )}
 

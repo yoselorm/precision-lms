@@ -159,6 +159,23 @@ export const reviewCourse = apiThunk("courses/review", ({ courseId, status, reas
 
 export const submitCourse = apiThunk("courses/submit", ({ courseId }) => coursesApi.submitCourse(courseId));
 
+// Admin: publish a course straight away. Approval is only accepted from
+// pending, so a draft or denied course is submitted first.
+export const publishCourse = apiThunk("courses/publish", async ({ courseId }, { getState }) => {
+  const course = getState().courses.courses.find((c) => c.id === courseId);
+  if (course?.status !== "pending") {
+    try {
+      await coursesApi.adminSubmitCourse(courseId);
+    } catch (err) {
+      if (isMissingRoute(err)) {
+        throw new Error("Publishing drafts isn't available on the server yet — the backend needs to deploy the admin submit endpoint.");
+      }
+      throw err;
+    }
+  }
+  return coursesApi.reviewCourse(courseId, "approved");
+});
+
 export const setCourseOwner = apiThunk("courses/setOwner", ({ courseId, trainerId }) =>
   coursesApi.setCourseOwner(courseId, trainerId)
 );
@@ -336,6 +353,7 @@ const coursesSlice = createSlice({
         if (course && status === "denied") course.review = { reason: reason?.trim() || "", deniedAt: new Date().toISOString() };
       })
       .addCase(submitCourse.fulfilled, (state, action) => upsert(state, action.payload))
+      .addCase(publishCourse.fulfilled, (state, action) => upsert(state, action.payload))
       .addCase(setCourseOwner.fulfilled, (state, action) => upsert(state, action.payload))
       .addCase(deleteCourse.fulfilled, (state, action) => {
         state.courses = state.courses.filter((c) => c.id !== action.payload.courseId);

@@ -52,6 +52,12 @@ export function submitCourse(id) {
   return apiRequest(`/v1/user/courses/${id}/submit`, { method: "POST" });
 }
 
+// Admin: draft/denied -> pending, so the course can then be approved
+// (approval is only accepted from pending).
+export function adminSubmitCourse(id) {
+  return apiRequest(`/v1/admin/courses/${id}/submit`, { method: "POST" });
+}
+
 // ── Topics & lessons ──
 // For a trainer this is the course's *editable* container: the course itself
 // while draft/denied, or its open revision once approved (422 otherwise).
