@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from "react";
 import { Lock } from "lucide-react";
 import { useWatchTracker } from "../hooks/useWatchTracker";
 import { bunnyEmbedUrl } from "../utils/videoEmbed";
+import ProtectedContent from "./ProtectedContent";
 
 function SkipNote({ note }) {
   if (!note) return null;
@@ -19,7 +20,7 @@ function NativeVideo({ src, tracker, autoPlay, onEnded }) {
   const correcting = useRef(false);
 
   return (
-    <div onContextMenu={(e) => e.preventDefault()} className="relative">
+    <ProtectedContent className="relative">
       <video
         controls
         autoPlay={autoPlay}
@@ -61,7 +62,7 @@ function NativeVideo({ src, tracker, autoPlay, onEnded }) {
         <source src={src} />
       </video>
       <SkipNote note={tracker.note} />
-    </div>
+    </ProtectedContent>
   );
 }
 
@@ -152,7 +153,7 @@ function BunnyVideo({ src, tracker, autoPlay, onEnded }) {
   }, [embed]);
 
   return (
-    <div onContextMenu={(e) => e.preventDefault()} className="relative aspect-video w-full overflow-hidden rounded-xl bg-stone-900">
+    <ProtectedContent className="relative aspect-video w-full overflow-hidden rounded-xl bg-stone-900">
       <iframe
         ref={frameRef}
         src={embed}
@@ -162,7 +163,7 @@ function BunnyVideo({ src, tracker, autoPlay, onEnded }) {
         className="absolute inset-0 h-full w-full border-0"
       />
       <SkipNote note={tracker.note} />
-    </div>
+    </ProtectedContent>
   );
 }
 

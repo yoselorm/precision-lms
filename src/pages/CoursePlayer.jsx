@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
-import { CheckCircle2, Circle, PlayCircle, FileText, File, HelpCircle, ArrowLeft, ArrowRight, Lock, Tag, ExternalLink, Paperclip, Download, Layers, Clock, Award, Eye, Loader2, X, ChevronDown } from "lucide-react";
+import { CheckCircle2, Circle, PlayCircle, FileText, File, HelpCircle, ArrowLeft, ArrowRight, Lock, Tag, Paperclip, Download, Layers, Clock, Award, Eye, Loader2, X, ChevronDown } from "lucide-react";
 import { selectCourseById, selectCoursesStatus, fetchCourseContent, fetchCourseOutline } from "../store/slices/coursesSlice";
 import { selectCurrentUser } from "../store/slices/authSlice";
 import { selectAssignmentsByCourse } from "../store/slices/assignmentsSlice";
@@ -14,6 +14,8 @@ import { RichText } from "../components/RichTextEditor";
 import { formatFileSize } from "../components/LessonListEditor";
 import TopicComments from "../components/TopicComments";
 import GuardedVideo from "../components/GuardedVideo";
+import ProtectedContent from "../components/ProtectedContent";
+import PdfViewer, { DocumentLink, isPdfUrl } from "../components/PdfViewer";
 import CourseReviews, { MyCourseRating } from "../components/CourseReviews";
 import { RatingSummary, StarRating } from "../components/Stars";
 import ModalOverlay from "../components/ModalOverlay";
@@ -535,23 +537,20 @@ export default function CoursePlayer({ onMenuClick }) {
               )
             ) : activeLesson.type === "document" ? (
               activeLesson.fileUrl ? (
-                <a
-                  href={activeLesson.fileUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex items-center gap-2.5 rounded-xl border border-stone-200 bg-white p-6 text-sm font-semibold text-brand-700 hover:bg-brand-50"
-                >
-                  <File size={20} className="shrink-0" /> Open document <ExternalLink size={14} className="ml-auto shrink-0" />
-                </a>
+                isPdfUrl(activeLesson.fileUrl) ? (
+                  <PdfViewer key={activeLesson.id} url={activeLesson.fileUrl} />
+                ) : (
+                  <DocumentLink url={activeLesson.fileUrl} />
+                )
               ) : (
                 <div className="rounded-xl border border-dashed border-stone-300 bg-white p-6 text-sm text-stone-400">
                   No document has been attached to this lesson yet.
                 </div>
               )
             ) : activeLesson.body ? (
-              <div className="rounded-xl border border-stone-200 bg-white p-6">
+              <ProtectedContent noCopy className="rounded-xl border border-stone-200 bg-white p-6">
                 <RichText html={activeLesson.body} className="text-sm leading-relaxed text-stone-600" />
-              </div>
+              </ProtectedContent>
             ) : (
               <div className="rounded-xl border border-stone-200 bg-white p-6 text-sm leading-relaxed text-stone-600">
                 Placeholder reading content for "{activeLesson.title}" goes here — this is where the real
@@ -823,7 +822,7 @@ function CourseOverview({ course, topics: contentTopics, currentUser, enrollment
           <div className="space-y-6 lg:col-span-2">
             <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white">
               {course.demoVideoUrl && bunnyEmbedUrl(course.demoVideoUrl) ? (
-                <div className="relative aspect-video w-full bg-stone-900">
+                <ProtectedContent className="relative aspect-video w-full bg-stone-900">
                   <iframe
                     src={bunnyEmbedUrl(course.demoVideoUrl)}
                     title={`${course.title} preview`}
@@ -831,11 +830,19 @@ function CourseOverview({ course, topics: contentTopics, currentUser, enrollment
                     allowFullScreen
                     className="absolute inset-0 h-full w-full border-0"
                   />
-                </div>
+                </ProtectedContent>
               ) : course.demoVideoUrl ? (
-                <video controls poster={course.thumbnailImage} className="aspect-video w-full bg-stone-900">
-                  <source src={course.demoVideoUrl} />
-                </video>
+                <ProtectedContent>
+                  <video
+                    controls
+                    controlsList="nodownload"
+                    disablePictureInPicture
+                    poster={course.thumbnailImage}
+                    className="aspect-video w-full bg-stone-900"
+                  >
+                    <source src={course.demoVideoUrl} />
+                  </video>
+                </ProtectedContent>
               ) : (
                 <img src={course.thumbnailImage} alt={course.title} className="h-48 w-full object-cover sm:h-60" />
               )}
