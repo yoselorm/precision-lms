@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 import { verifyEmail } from "../store/slices/authSlice";
 import { pushToast } from "../store/slices/uiSlice";
@@ -17,6 +17,7 @@ export default function VerifyEmailPage({ token }) {
   const navigate = useNavigate();
   const [state, setState] = useState({ status: token ? "verifying" : "invalid", error: token ? "" : "This link is incomplete — it's missing its code." });
   const sent = useRef(false);
+  const signedIn = useSelector((s) => s.auth.isAuthenticated);
 
   useEffect(() => {
     if (!token || sent.current) return;
@@ -53,10 +54,15 @@ export default function VerifyEmailPage({ token }) {
             </div>
             <h1 className="text-lg font-bold text-stone-900">Your email is verified</h1>
             <p className="mt-2 text-sm text-stone-500">
-              You can now sign in. If you signed up as an instructor, an admin still needs to approve your account first.
+              {signedIn ? "You're all set." : "You can now sign in."} If you signed up as an instructor, an admin still needs to approve your
+              account first.
             </p>
-            <Link to="/login" replace className="mt-5 inline-block rounded-lg bg-brand-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-800">
-              Sign in
+            <Link
+              to={signedIn ? "/" : "/login"}
+              replace
+              className="mt-5 inline-block rounded-lg bg-brand-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-800"
+            >
+              {signedIn ? "Continue" : "Sign in"}
             </Link>
           </>
         )}

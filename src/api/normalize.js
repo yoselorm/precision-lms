@@ -37,6 +37,9 @@ export function normalizeUser(apiUser, guard = "user") {
     streakDays: apiUser.streak_days ?? 0,
     permissions: apiUser.permissions ?? [],
     createdAt: apiUser.created_at ?? null,
+    // true/false when the API says; undefined when it doesn't send the field
+    // (then a "verify your email" 403 is what tells us).
+    emailVerified: guard === "admin" ? true : "email_verified_at" in apiUser ? !!apiUser.email_verified_at : undefined,
   };
 }
 

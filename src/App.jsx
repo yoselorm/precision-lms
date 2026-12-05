@@ -6,6 +6,7 @@ import PublicShell from "./components/PublicShell";
 import LoginPage from "./pages/LoginPage";
 import AcceptInvitationPage from "./pages/AcceptInvitationPage";
 import VerifyEmailPage from "./pages/VerifyEmailPage";
+import VerifyEmailGate from "./pages/VerifyEmailGate";
 import LandingPage from "./pages/LandingPage";
 import PendingApprovalPage from "./pages/PendingApprovalPage";
 import LearnerDashboard from "./pages/LearnerDashboard";
@@ -320,6 +321,15 @@ export default function App() {
           <Route path="/admin/login" element={<LoginPage portal="admin" />} />
           <Route path="*" element={<PublicRoutes />} />
         </Routes>
+      </>
+    );
+  }
+
+  if (currentUser?.emailVerified === false) {
+    return (
+      <>
+        <ToastContainer />
+        <VerifyEmailGate />
       </>
     );
   }

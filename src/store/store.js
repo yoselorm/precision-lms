@@ -1,5 +1,5 @@
 import { configureStore } from "@reduxjs/toolkit";
-import authReducer, { logout } from "./slices/authSlice";
+import authReducer, { logout, markEmailUnverified } from "./slices/authSlice";
 import coursesReducer from "./slices/coursesSlice";
 import enrollmentsReducer from "./slices/enrollmentsSlice";
 import usersReducer from "./slices/usersSlice";
@@ -81,5 +81,8 @@ configureApiClient({
         if (err.status === 401 && store.getState().auth.token === token) store.dispatch(logout());
       })
       .finally(() => (sessionCheck = null));
+  },
+  unverifiedHandler: () => {
+    if (store.getState().auth.currentUser?.emailVerified !== false) store.dispatch(markEmailUnverified());
   },
 });

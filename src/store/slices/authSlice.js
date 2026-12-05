@@ -85,6 +85,7 @@ export const logoutUser = createAsyncThunk("auth/logoutUser", async (_, { getSta
 
 function applySession(state, { user, token, guard }) {
   state.currentUser = normalizeUser(user, guard);
+  if (state.currentUser && state.currentUser.emailVerified === undefined) delete state.currentUser.emailVerified;
   state.viewingAsRole = state.currentUser?.role ?? null;
   state.isAuthenticated = true;
   state.token = token;
@@ -98,6 +99,10 @@ const authSlice = createSlice({
     logout() {
       return initialState;
     },
+    // The API refused a call because the email isn't verified.
+    markEmailUnverified(state) {
+      if (state.currentUser) state.currentUser.emailVerified = false;
+    },
   },
   extraReducers: (builder) => {
     builder
@@ -108,19 +113,25 @@ const authSlice = createSlice({
       })
       .addCase(verifyEmail.fulfilled, (state, action) => {
         if (action.payload.token && action.payload.user) applySession(state, action.payload);
+        else if (state.currentUser) state.currentUser.emailVerified = true;
       })
       .addCase(acceptInvitation.fulfilled, (state, action) => {
         if (action.payload.token && action.payload.user) applySession(state, action.payload);
       })
       .addCase(restoreSession.fulfilled, (state, action) => {
         const user = normalizeUser(action.payload.user, action.payload.guard);
+        // /me works unverified; keep what a 403 told us if it doesn't say.
+        if (user.emailVerified === undefined) {
+          delete user.emailVerified;
+          if (state.currentUser?.emailVerified === false) user.emailVerified = false;
+        }
         state.currentUser = user;
         state.viewingAsRole = user.role;
       });
   },
 });
 
-export const { logout } = authSlice.actions;
+export const { logout, markEmailUnverified } = authSlice.actions;
 export default authSlice.reducer;
 
 export const selectCurrentUser = (state) => state.auth.currentUser;

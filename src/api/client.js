@@ -5,12 +5,14 @@ const BASE_URL = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
 
 let getToken = () => null;
 let onUnauthorized = () => {};
+let onUnverified = () => {};
 
 // Wired up once from the store so this module never imports it directly
 // (the auth slice imports this file — a direct import would be circular).
-export function configureApiClient({ tokenGetter, unauthorizedHandler }) {
+export function configureApiClient({ tokenGetter, unauthorizedHandler, unverifiedHandler }) {
   getToken = tokenGetter;
   onUnauthorized = unauthorizedHandler;
+  if (unverifiedHandler) onUnverified = unverifiedHandler;
 }
 
 export class ApiError extends Error {
@@ -57,6 +59,9 @@ export async function apiRequest(path, { method = "GET", body, auth = true, raw 
     if (res.status === 401 && token) onUnauthorized();
     const message =
       (res.status === 422 && firstValidationMessage(json)) || json?.message || `Request failed (${res.status})`;
+    // Signed in but the email isn't verified yet: every /v1/user/* call
+    // answers 403 "Please verify your email address to continue."
+    if (res.status === 403 && token && /verify your email/i.test(message)) onUnverified();
     throw new ApiError(message, res.status, json?.data ?? null);
   }
   return raw ? json : json?.data ?? null;

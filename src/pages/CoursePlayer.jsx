@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
-import { CheckCircle2, Circle, PlayCircle, FileText, File, HelpCircle, ArrowLeft, ArrowRight, Lock, Tag, ExternalLink, Paperclip, Download, Layers, Clock, Award, Eye, Loader2, X } from "lucide-react";
+import { CheckCircle2, Circle, PlayCircle, FileText, File, HelpCircle, ArrowLeft, ArrowRight, Lock, Tag, ExternalLink, Paperclip, Download, Layers, Clock, Award, Eye, Loader2, X, ChevronDown } from "lucide-react";
 import { selectCourseById, selectCoursesStatus, fetchCourseContent, fetchCourseOutline } from "../store/slices/coursesSlice";
 import { selectCurrentUser } from "../store/slices/authSlice";
 import { selectAssignmentsByCourse } from "../store/slices/assignmentsSlice";
@@ -720,6 +720,72 @@ function CourseCertificate({ courseId, justCompleted, className = "" }) {
   );
 }
 
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+// One topic in the pre-enrollment curriculum: a header that opens with a
+// smooth height animation to show its description and lesson titles.
+function CurriculumTopic({ topic, index, open, onToggle }) {
+  const lessons = topic.lessons || [];
+  const count = topic.lessonsCount ?? (topic.lessons ? lessons.length : null);
+  const minutes = lessons.reduce((sum, l) => sum + (l.durationMins || 0), 0);
+  const expandable = lessons.length > 0 || !!topic.description;
+
+  return (
+    <li className={`overflow-hidden rounded-xl border transition-colors duration-200 ${open ? "border-brand-200 bg-brand-50/30" : "border-stone-200 bg-white"}`}>
+      <button
+        type="button"
+        onClick={expandable ? onToggle : undefined}
+        aria-expanded={expandable ? open : undefined}
+        className={`flex w-full items-center gap-3 px-4 py-3.5 text-left ${expandable ? "cursor-pointer hover:bg-stone-50/80" : "cursor-default"}`}
+      >
+        <span
+          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold transition-colors duration-200 ${
+            open ? "bg-brand-700 text-white" : "bg-brand-50 text-brand-700"
+          }`}
+        >
+          {String(index + 1).padStart(2, "0")}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold leading-snug text-stone-800">{topic.title}</span>
+          {(count !== null || minutes > 0) && (
+            <span className="mt-0.5 block text-[11px] text-stone-400">
+              {[count !== null && plural(count, "lesson"), minutes > 0 && `${minutes} min`].filter(Boolean).join(" · ")}
+            </span>
+          )}
+        </span>
+        {expandable && (
+          <ChevronDown size={16} className={`shrink-0 text-stone-400 transition-transform duration-300 ${open ? "rotate-180 text-brand-700" : ""}`} />
+        )}
+      </button>
+
+      {expandable && (
+        <div className={`grid transition-[grid-template-rows] duration-300 ease-out ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
+          <div className="min-h-0 overflow-hidden">
+            <div className={`border-t border-stone-100 px-4 pb-3 pt-2.5 transition-opacity duration-300 ${open ? "opacity-100" : "opacity-0"}`}>
+              {topic.description && <p className="mb-2 text-xs leading-relaxed text-stone-500">{topic.description}</p>}
+              {lessons.length > 0 && (
+                <ul className="space-y-1">
+                  {lessons.map((lesson) => {
+                    const Icon = LESSON_ICONS[lesson.type] || PlayCircle;
+                    return (
+                      <li key={lesson.id} className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-xs text-stone-600 hover:bg-white">
+                        <Icon size={14} className="shrink-0 text-brand-600/70" />
+                        <span className="min-w-0 flex-1 truncate">{lesson.title}</span>
+                        {lesson.durationMins > 0 && <span className="shrink-0 text-[11px] text-stone-400">{lesson.durationMins} min</span>}
+                        <Lock size={11} className="shrink-0 text-stone-300" />
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </li>
+  );
+}
+
 function CourseOverview({ course, topics: contentTopics, currentUser, enrollment, enrolling, onEnroll, onBack }) {
   const navigate = useNavigate();
   const dispatch = useDispatch();
@@ -733,7 +799,18 @@ function CourseOverview({ course, topics: contentTopics, currentUser, enrollment
   }, [dispatch, course.id]);
   const topics = contentTopics.length ? contentTopics : course.outline ?? [];
   const topicsKnown = course.contentStatus === "succeeded" || course.outline !== undefined;
-  const lessonCountOf = (topic) => topic.lessonsCount ?? topic.lessons?.length ?? null;
+  const [openTopics, setOpenTopics] = useState(() => new Set());
+  const toggleTopic = (id) =>
+    setOpenTopics((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  const expandableIds = topics.filter((t) => t.lessons?.length || t.description).map((t) => t.id);
+  const allOpen = expandableIds.length > 0 && expandableIds.every((id) => openTopics.has(id));
+  const totalLessons = topics.reduce((sum, t) => sum + (t.lessonsCount ?? t.lessons?.length ?? 0), 0);
+  const totalMinutes = topics.reduce((sum, t) => sum + (t.lessons || []).reduce((m, l) => m + (l.durationMins || 0), 0), 0);
 
   return (
     <div className="h-full min-h-0 flex-1 overflow-y-auto bg-stone-50">
@@ -793,50 +870,49 @@ function CourseOverview({ course, topics: contentTopics, currentUser, enrollment
             </div>
 
             <div className="rounded-2xl border border-stone-200 bg-white p-5 sm:p-6">
-              <h2 className="text-sm font-bold text-stone-800">Topics covered</h2>
-              <p className="mt-0.5 text-xs text-stone-400">
-                {enrollment
-                  ? "You're enrolled, but the course materials couldn't be loaded. Refresh the page to try again."
-                  : topics.length
-                  ? "What this course teaches. Enroll to unlock the lessons."
-                  : "Enroll to unlock the course materials."}
-              </p>
-              <ol className="mt-4 divide-y divide-stone-100">
-                {topics.map((topic, i) => (
-                  <li key={topic.id} className="flex items-start gap-3 py-3">
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-xs font-bold text-brand-700">
-                      {i + 1}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold text-stone-800">{topic.title}</p>
-                      {topic.description && <p className="mt-0.5 text-xs text-stone-500">{topic.description}</p>}
-                      {topic.lessons?.length > 0 && (
-                        <ul className="mt-1.5 space-y-0.5">
-                          {topic.lessons.map((lesson) => (
-                            <li key={lesson.id} className="flex items-center gap-1.5 text-xs text-stone-500">
-                              <Lock size={10} className="shrink-0 text-stone-300" />
-                              <span className="truncate">{lesson.title}</span>
-                              {lesson.durationMins > 0 && <span className="shrink-0 text-stone-400">· {lesson.durationMins} min</span>}
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
-                    {lessonCountOf(topic) !== null && (
-                      <span className="shrink-0 text-[11px] font-medium text-stone-400">
-                        {lessonCountOf(topic)} lesson{lessonCountOf(topic) === 1 ? "" : "s"}
-                      </span>
-                    )}
-                    <Lock size={13} className="shrink-0 text-stone-300" />
-                  </li>
-                ))}
-                {topics.length === 0 && (
-                  <li className="py-3 text-xs text-stone-400">
-                    {/* Topic lists aren't public — only say "coming soon" when we actually know there are none. */}
-                    {topicsKnown ? "Topics are coming soon." : "The topic list isn't shown before you enroll."}
-                  </li>
+              <div className="flex flex-wrap items-end justify-between gap-2">
+                <div>
+                  <h2 className="text-base font-bold text-stone-900">Course curriculum</h2>
+                  <p className="mt-0.5 text-xs text-stone-500">
+                    {enrollment
+                      ? "You're enrolled, but the course materials couldn't be loaded. Refresh the page to try again."
+                      : topics.length
+                      ? [plural(topics.length, "topic"), totalLessons > 0 && plural(totalLessons, "lesson"), totalMinutes > 0 && `${totalMinutes} min total`]
+                          .filter(Boolean)
+                          .join(" · ")
+                      : "Enroll to unlock the course materials."}
+                  </p>
+                </div>
+                {expandableIds.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => setOpenTopics(allOpen ? new Set() : new Set(expandableIds))}
+                    className="text-xs font-semibold text-brand-700 hover:text-brand-800 hover:underline"
+                  >
+                    {allOpen ? "Collapse all" : "Expand all"}
+                  </button>
                 )}
-              </ol>
+              </div>
+
+              {topics.length > 0 ? (
+                <>
+                  <ol className="mt-4 space-y-2">
+                    {topics.map((topic, i) => (
+                      <CurriculumTopic key={topic.id} topic={topic} index={i} open={openTopics.has(topic.id)} onToggle={() => toggleTopic(topic.id)} />
+                    ))}
+                  </ol>
+                  {!enrollment && (
+                    <p className="mt-3 flex items-center gap-1.5 text-[11px] text-stone-400">
+                      <Lock size={11} /> Enroll to unlock the lessons.
+                    </p>
+                  )}
+                </>
+              ) : (
+                <p className="mt-4 rounded-xl border border-dashed border-stone-200 px-4 py-5 text-center text-xs text-stone-400">
+                  {/* Topic lists aren't public — only say "coming soon" when we actually know there are none. */}
+                  {topicsKnown ? "Topics are coming soon." : "The topic list isn't shown before you enroll."}
+                </p>
+              )}
             </div>
 
             <CourseReviews course={course} enrollment={enrollment} currentUser={currentUser} />
