@@ -37,7 +37,7 @@ import ClassQuizPage from "./pages/ClassQuizPage";
 import QuizzesPage from "./pages/QuizzesPage";
 import AssignmentsPage from "./pages/AssignmentsPage";
 import ToastContainer from "./components/ToastContainer";
-import { selectCurrentUser, selectIsAuthenticated, selectAuthToken, restoreSession } from "./store/slices/authSlice";
+import { selectCurrentUser, selectIsAuthenticated, selectAuthToken, restoreSession, logout } from "./store/slices/authSlice";
 import { loadAppData } from "./store/loadAppData";
 
 function RequireRole({ allowed, children }) {
@@ -293,6 +293,12 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // A user left behind in a signed-out session (an older build could do
+  // this) would show in the public pages' header — clear it.
+  useEffect(() => {
+    if (!isAuthenticated && currentUser) dispatch(logout());
+  }, [isAuthenticated, currentUser, dispatch]);
+
   if (inviteToken !== null) {
     return (
       <>
@@ -311,7 +317,7 @@ export default function App() {
     );
   }
 
-  if (!isAuthenticated) {
+  if (!isAuthenticated || !currentUser) {
     return (
       <>
         <ToastContainer />

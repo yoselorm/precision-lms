@@ -50,9 +50,9 @@ export const registerUser = createAsyncThunk("auth/registerUser", async (form, {
 // (status may have changed, e.g. a trainer got approved). A 401 is handled by
 // the API client's unauthorized hook, which clears the session.
 export const restoreSession = createAsyncThunk("auth/restoreSession", async (_, { getState }) => {
-  const { guard } = getState().auth;
+  const { guard, token } = getState().auth;
   const user = await authApi.fetchMe(guard);
-  return { user, guard };
+  return { user, guard, token };
 });
 
 // Accepting an admin invitation sets the new admin's password. Anyone already
@@ -119,6 +119,9 @@ const authSlice = createSlice({
         if (action.payload.token && action.payload.user) applySession(state, action.payload);
       })
       .addCase(restoreSession.fulfilled, (state, action) => {
+        // Signed out (or into another account) while /me was in flight —
+        // don't bring the old user back into a signed-out session.
+        if (!state.isAuthenticated || state.token !== action.payload.token) return;
         const user = normalizeUser(action.payload.user, action.payload.guard);
         // /me works unverified; keep what a 403 told us if it doesn't say.
         if (user.emailVerified === undefined) {
