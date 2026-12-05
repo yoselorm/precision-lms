@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { useSelector } from "react-redux";
+import { selectCurrentUser } from "../store/slices/authSlice";
 import { useNavigate } from "react-router-dom";
 import { Award, Plus, X, Eye, Pencil, Trash2, Users, Palette } from "lucide-react";
 import Header from "../components/Header";
@@ -17,9 +18,12 @@ import { loadCertificates } from "../store/loadAppData";
 
 const inputClass = "w-full rounded-lg border border-stone-200 px-3 py-2 text-sm outline-none focus:border-brand-600";
 
+// Admins manage every course's certificate; instructors (at
+// /trainer/certificates) manage those of the courses they own.
+
 // Create a new certificate (pick any course that doesn't have one yet) or
 // edit an existing one, in which case the linked course is fixed.
-function CertificateFormModal({ courses, editing, onClose }) {
+function CertificateFormModal({ courses, editing, onClose, basePath }) {
   const [run, saving] = useApiAction();
   const navigate = useNavigate();
   const available = courses.filter((c) => !c.certificate);
@@ -78,7 +82,7 @@ function CertificateFormModal({ courses, editing, onClose }) {
     });
     if (!ok) return;
     onClose();
-    if (!editing) navigate(`/admin/certificates/${courseId}/design`);
+    if (!editing) navigate(`${basePath}/${courseId}/design`);
   };
 
   return (
@@ -205,9 +209,15 @@ export default function AdminCertificates({ onMenuClick }) {
   const [run] = useApiAction();
   const confirm = useConfirm();
   const navigate = useNavigate();
+  const currentUser = useSelector(selectCurrentUser);
+  const isTrainer = currentUser.role === "trainer";
+  const basePath = isTrainer ? "/trainer/certificates" : "/admin/certificates";
   const allCourses = useSelector(selectAllCourses);
   const certificates = useSelector(selectAllCertificates);
-  const courses = useMemo(() => attachCertificates(allCourses, certificates), [allCourses, certificates]);
+  const courses = useMemo(
+    () => attachCertificates(isTrainer ? allCourses.filter((c) => c.createdBy === currentUser.id) : allCourses, certificates),
+    [allCourses, certificates, isTrainer, currentUser.id]
+  );
   const enrollments = useSelector(selectAllEnrollments);
   const [formState, setFormState] = useState(null); // { editing: course | null }
   const [previewing, setPreviewing] = useState(null);
@@ -228,12 +238,20 @@ export default function AdminCertificates({ onMenuClick }) {
 
   return (
     <div className="flex h-full flex-1 flex-col overflow-y-auto bg-stone-50">
-      <Header title="Certificates" subtitle="Create certificates and link them to courses. Learners earn them on completion." onMenuClick={onMenuClick} />
+      <Header
+        title="Certificates"
+        subtitle={
+          isTrainer
+            ? "Set up the certificates for your courses. Learners earn them on completion."
+            : "Create certificates and link them to courses. Learners earn them on completion."
+        }
+        onMenuClick={onMenuClick}
+      />
 
       <div className="space-y-5 p-4 sm:p-6 lg:p-8">
         <div className="flex items-center justify-between gap-3">
           <p className="text-sm text-stone-500">
-            {certified.length} of {courses.length} courses have a certificate
+            {certified.length} of {courses.length} {isTrainer ? "of your " : ""}courses have a certificate
           </p>
           <button
             onClick={() => setFormState({ editing: null })}
@@ -271,7 +289,7 @@ export default function AdminCertificates({ onMenuClick }) {
 
                 <div className="mt-auto flex gap-2 pt-4">
                   <button
-                    onClick={() => navigate(`/admin/certificates/${course.id}/design`)}
+                    onClick={() => navigate(`${basePath}/${course.id}/design`)}
                     className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-brand-700 px-3 py-2 text-xs font-semibold text-white hover:bg-brand-800"
                   >
                     <Palette size={13} /> Design
@@ -305,12 +323,14 @@ export default function AdminCertificates({ onMenuClick }) {
 
         {certified.length === 0 && (
           <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-8 text-center text-sm text-stone-400">
-            No certificates yet. Create one and link it to a course.
+            {isTrainer && courses.length === 0
+              ? "Create a course first, then give it a certificate here."
+              : "No certificates yet. Create one and link it to a course."}
           </div>
         )}
       </div>
 
-      {formState && <CertificateFormModal courses={courses} editing={formState.editing} onClose={() => setFormState(null)} />}
+      {formState && <CertificateFormModal courses={courses} editing={formState.editing} basePath={basePath} onClose={() => setFormState(null)} />}
 
       {previewing && (
         <CertificateView

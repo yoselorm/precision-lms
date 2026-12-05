@@ -494,6 +494,7 @@ export default function CertificateDesigner({ onMenuClick }) {
   const certificate = useSelector((state) => selectCertificateForCourse(state, courseId));
   const course = baseCourse && certificate ? { ...baseCourse, certificate } : baseCourse;
   const certificatesStatus = useSelector((state) => state.certificates.status);
+  const certificatesPath = useSelector((state) => state.auth.currentUser?.role) === "trainer" ? "/trainer/certificates" : "/admin/certificates";
   const confirm = useConfirm();
 
   const [template, setTemplate] = useState(() => (certificate ? structuredClone(getTemplate(certificate)) : null));
@@ -563,7 +564,7 @@ export default function CertificateDesigner({ onMenuClick }) {
     return (
       <div className="flex h-full flex-1 items-center justify-center text-sm text-stone-400">
         This course doesn't have a certificate.{" "}
-        <button className="ml-2 underline" onClick={() => navigate("/admin/certificates")}>
+        <button className="ml-2 underline" onClick={() => navigate(certificatesPath)}>
           Back to certificates
         </button>
       </div>
@@ -604,7 +605,7 @@ export default function CertificateDesigner({ onMenuClick }) {
     ) {
       return;
     }
-    navigate("/admin/certificates");
+    navigate(certificatesPath);
   };
 
   const toolbarButton = "flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-50";

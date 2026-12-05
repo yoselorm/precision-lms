@@ -62,8 +62,14 @@ export const loadMyCertificates = () => async (dispatch) => {
 
 export const loadAdminRatings = () => (dispatch) => dispatch(fetchCourses());
 
-export const loadCertificates = () => async (dispatch) => {
-  await Promise.all([dispatch(fetchCertificates()), dispatch(fetchCourses())]);
+// Instructors' certificates are fetched per course, so their courses load first.
+export const loadCertificates = () => async (dispatch, getState) => {
+  if (getState().auth.guard === "admin") {
+    await Promise.all([dispatch(fetchCertificates()), dispatch(fetchCourses())]);
+  } else {
+    await dispatch(fetchCourses());
+    await dispatch(fetchCertificates());
+  }
 };
 
 export const loadMyLearning = () => async (dispatch) => {

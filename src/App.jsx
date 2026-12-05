@@ -145,6 +145,22 @@ function AppShell() {
             }
           />
           <Route
+            path="/trainer/certificates"
+            element={
+              <RequireRole allowed={["trainer"]}>
+                <AdminCertificates onMenuClick={() => setMobileOpen(true)} />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/trainer/certificates/:courseId/design"
+            element={
+              <RequireRole allowed={["trainer"]}>
+                <CertificateDesigner onMenuClick={() => setMobileOpen(true)} />
+              </RequireRole>
+            }
+          />
+          <Route
             path="/admin/users"
             element={
               <RequireRole allowed={["admin"]}>

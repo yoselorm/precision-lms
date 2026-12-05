@@ -72,6 +72,7 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
   }
   if (currentUser.role === "trainer") {
     links.splice(1, 0, { to: "/trainer/courses", label: "Courses", icon: BookMarked });
+    links.push({ to: "/trainer/certificates", label: "Certificates", icon: Award });
   }
 
   // Send people back to the sign-in page for their kind of account.

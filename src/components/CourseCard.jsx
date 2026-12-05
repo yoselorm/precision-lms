@@ -13,6 +13,9 @@ export default function CourseCard({ course, enrollment }) {
   const currentUser = useSelector(selectCurrentUser);
   // Only learners (or visitors who'll sign up as one) can enroll.
   const canEnroll = !currentUser || currentUser.role === "learner";
+  // Progress and "not started / in progress" only mean something to a
+  // signed-in learner — visitors browsing the catalog don't see them.
+  const showProgress = currentUser?.role === "learner";
   const progress = enrollment?.progress ?? 0;
   // The server says "not-started" until a lesson is completed; once the
   // learner has opened the course, treat it as in progress.
@@ -39,12 +42,14 @@ export default function CourseCard({ course, enrollment }) {
             </span>
           </div>
         </div>
-        <div className="absolute -bottom-5 left-3 rounded-full bg-white p-0.5 shadow-md">
-          <CircularProgress value={progress} size={42} strokeWidth={4} color={ringColor} />
-        </div>
+        {showProgress && (
+          <div className="absolute -bottom-5 left-3 rounded-full bg-white p-0.5 shadow-md">
+            <CircularProgress value={progress} size={42} strokeWidth={4} color={ringColor} />
+          </div>
+        )}
       </div>
 
-      <div className="flex flex-1 flex-col gap-2 px-4 pb-4 pt-7">
+      <div className={`flex flex-1 flex-col gap-2 px-4 pb-4 ${showProgress ? "pt-7" : "pt-3.5"}`}>
         <h3 className="text-sm font-bold leading-snug text-stone-900 line-clamp-2">{course.title}</h3>
 
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-stone-400">
@@ -71,10 +76,10 @@ export default function CourseCard({ course, enrollment }) {
         </div>
 
         <div className="mt-auto flex items-center justify-between gap-2 pt-1">
-          <StatusBadge status={status} />
+          {showProgress && <StatusBadge status={status} />}
           <button
             onClick={() => navigate(`/course/${course.id}`)}
-            className="rounded-lg bg-brand-700 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-brand-800"
+            className="ml-auto rounded-lg bg-brand-700 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-brand-800"
           >
             {!canEnroll
               ? "View course"

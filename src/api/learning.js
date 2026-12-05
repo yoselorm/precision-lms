@@ -210,6 +210,21 @@ export function deleteCertificate(id) {
   return apiRequest(`/v1/admin/certificates/${id}`, { method: "DELETE" });
 }
 
+// An instructor's own course certificate — one per course, so it's
+// addressed by the course rather than a certificate id. PUT creates or
+// replaces it.
+export function getCourseCertificate(courseId) {
+  return apiRequest(`/v1/user/courses/${courseId}/certificate`);
+}
+
+export function putCourseCertificate(courseId, body) {
+  return apiRequest(`/v1/user/courses/${courseId}/certificate`, { method: "PUT", body });
+}
+
+export function removeCourseCertificate(courseId) {
+  return apiRequest(`/v1/user/courses/${courseId}/certificate`, { method: "DELETE" });
+}
+
 // ── Quizzes ──
 // Every quiz the learner can take (topic quizzes from enrolled courses and
 // class quizzes), each with their own attempts_used / best_score / passed.

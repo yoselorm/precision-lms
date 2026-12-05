@@ -1,7 +1,8 @@
 import { createSlice } from "@reduxjs/toolkit";
 import * as api from "../../api/learning";
 import { normalizeCertificate, normalizeIssuedCertificate, templateToApi } from "../../api/normalize";
-import { apiThunk, listThunk } from "../apiThunk";
+import { apiThunk, listThunk, guardOf } from "../apiThunk";
+import { ApiError } from "../../api/client";
 import { logout } from "./authSlice";
 
 const initialState = {
@@ -13,7 +14,25 @@ const initialState = {
   issuedStatus: "idle",
 };
 
-export const fetchCertificates = listThunk("certificates/fetch", () => api.listCertificates());
+// Admins list every certificate. Instructors have no list endpoint, so each
+// of their own courses is asked for its certificate (none → 404 or null).
+export const fetchCertificates = listThunk("certificates/fetch", async (_, { getState }) => {
+  if (guardOf(getState) === "admin") return api.listCertificates();
+  const me = getState().auth.currentUser?.id;
+  const mine = getState().courses.courses.filter((c) => c.createdBy === me);
+  const found = await Promise.all(
+    mine.map((course) =>
+      api
+        .getCourseCertificate(course.id)
+        .then((cert) => (cert && cert.id ? { ...cert, course_id: cert.course_id || course.id } : null))
+        .catch((err) => {
+          if (err instanceof ApiError && err.status === 404) return null;
+          throw err;
+        })
+    )
+  );
+  return found.filter(Boolean);
+});
 
 export const fetchMyCertificates = listThunk("certificates/fetchMine", () => api.listMyCertificates());
 
@@ -31,12 +50,18 @@ const certificateToApi = ({ courseId, title, issuer, signatoryName, signatoryTit
 export const saveCourseCertificate = apiThunk("certificates/save", async ({ courseId, certificate }, { getState }) => {
   const existing = getState().certificates.certificates.find((c) => c.courseId === courseId);
   const merged = { ...existing, ...certificate, courseId };
+  if (guardOf(getState) !== "admin") {
+    const { course_id, ...body } = certificateToApi(merged);
+    const saved = await api.putCourseCertificate(courseId, body);
+    return { ...saved, course_id: saved?.course_id || courseId };
+  }
   return existing ? api.updateCertificate(existing.id, certificateToApi(merged)) : api.createCertificate(certificateToApi(merged));
 });
 
 export const deleteCourseCertificate = apiThunk("certificates/delete", async ({ courseId }, { getState }) => {
   const existing = getState().certificates.certificates.find((c) => c.courseId === courseId);
-  if (existing) await api.deleteCertificate(existing.id);
+  if (guardOf(getState) !== "admin") await api.removeCourseCertificate(courseId);
+  else if (existing) await api.deleteCertificate(existing.id);
   return { courseId };
 });
 
