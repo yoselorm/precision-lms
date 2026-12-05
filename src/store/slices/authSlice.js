@@ -15,9 +15,24 @@ const initialState = {
   guard: null,
 };
 
+// Rejects with { message, status } — a 403 means the email isn't verified
+// yet, so the sign-in form can offer to resend the link.
 export const loginUser = createAsyncThunk("auth/loginUser", async ({ email, password, portal }, { rejectWithValue }) => {
   try {
     return await authApi.login(email, password, portal);
+  } catch (err) {
+    return rejectWithValue({ message: err.message, status: err.status ?? null });
+  }
+});
+
+// Confirms the emailed verification link; signs the person in if the API
+// hands back a session.
+export const verifyEmail = createAsyncThunk("auth/verifyEmail", async ({ token }, { rejectWithValue }) => {
+  try {
+    const data = await authApi.verifyEmail(token);
+    let user = data.user;
+    if (data.token && !user) user = await authApi.fetchMe("user", data.token).catch(() => null);
+    return { ...data, user };
   } catch (err) {
     return rejectWithValue(err.message);
   }
@@ -90,6 +105,9 @@ const authSlice = createSlice({
       .addCase(registerUser.fulfilled, (state, action) => {
         // Pending trainers get no token — leave them signed out.
         if (action.payload.token) applySession(state, action.payload);
+      })
+      .addCase(verifyEmail.fulfilled, (state, action) => {
+        if (action.payload.token && action.payload.user) applySession(state, action.payload);
       })
       .addCase(acceptInvitation.fulfilled, (state, action) => {
         if (action.payload.token && action.payload.user) applySession(state, action.payload);

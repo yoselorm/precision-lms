@@ -172,6 +172,24 @@ export function normalizeCourse(c) {
     topics: [],
     // Course-level quiz (e.g. a final assessment), loaded with the content.
     quiz: null,
+    // Curriculum outline from the course detail (GET /courses/{id}): topic
+    // titles and lesson counts, visible before enrolling. undefined when the
+    // response doesn't carry one (lists) — merges then keep the known one.
+    outline: Array.isArray(c.topics)
+      ? c.topics
+          .map((t) => ({
+            id: t.id,
+            title: t.title,
+            description: t.description || "",
+            sortOrder: t.sort_order ?? 0,
+            lessonsCount: t.lessons_count ?? (Array.isArray(t.lessons) ? t.lessons.length : null),
+            // Lesson titles, if the API ever includes them.
+            lessons: Array.isArray(t.lessons)
+              ? t.lessons.map((l) => ({ id: l.id, title: l.title, type: l.type, durationMins: l.duration_mins || 0 }))
+              : null,
+          }))
+          .sort((a, b) => a.sortOrder - b.sortOrder)
+      : undefined,
     // "idle" until the course's topics have been requested.
     contentStatus: "idle",
   };

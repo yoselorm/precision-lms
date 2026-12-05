@@ -1,12 +1,13 @@
 import React, { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useDispatch } from "react-redux";
-import { Clock, ArrowRight, Loader2, AlertCircle, Eye, EyeOff, ShieldCheck } from "lucide-react";
+import { Clock, ArrowRight, Loader2, AlertCircle, Eye, EyeOff, ShieldCheck, MailCheck } from "lucide-react";
 import { loginUser, registerUser } from "../store/slices/authSlice";
 import { pushToast } from "../store/slices/uiSlice";
 import afenetLogo from "../assets/images/afenet-logo.jpeg";
 import authHero from "../assets/images/auth-hero.webp";
 import { roleLabel } from "../utils/roles";
+import ResendVerification from "../components/ResendVerification";
 
 function Field({ label, action, children }) {
   return (
@@ -64,12 +65,14 @@ function LoginTab({ onLoggedIn, portal }) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [showForgot, setShowForgot] = useState(false);
+  const [unverified, setUnverified] = useState(false);
 
   const update = (field, value) => setForm((prev) => ({ ...prev, [field]: value }));
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+    setUnverified(false);
     if (!form.email.trim() || !form.password) {
       setError("Enter both your email and password.");
       return;
@@ -79,7 +82,13 @@ function LoginTab({ onLoggedIn, portal }) {
     setLoading(false);
 
     if (loginUser.rejected.match(result)) {
-      setError(result.payload || "Couldn't sign you in. Please try again.");
+      const { message, status } = result.payload || {};
+      setError(message || "Couldn't sign you in. Please try again.");
+      // The API answers 403 for an unverified email (and for instructors
+      // awaiting approval, so check the wording too).
+      if (portal !== "admin" && (/verif/i.test(message || "") || (status === 403 && !/approv|pending|denied|suspend/i.test(message || "")))) {
+        setUnverified(true);
+      }
       return;
     }
 
@@ -94,6 +103,12 @@ function LoginTab({ onLoggedIn, portal }) {
         {error && (
           <div className="flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">
             <AlertCircle size={14} className="shrink-0" /> {error}
+          </div>
+        )}
+        {unverified && (
+          <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+            <p className="mb-2">Open the link we emailed you to verify your address, or get a new one:</p>
+            <ResendVerification key={form.email} email={form.email.trim()} />
           </div>
         )}
 
@@ -198,7 +213,8 @@ function SignupTab({ onSignedUp }) {
     }
 
     const { user, token } = result.payload;
-    // No token means the account is a trainer awaiting admin approval.
+    // No token: the email must be verified first (and instructors then wait
+    // for admin approval).
     if (!token) {
       setPendingNotice(true);
       return;
@@ -210,13 +226,21 @@ function SignupTab({ onSignedUp }) {
   if (pendingNotice) {
     return (
       <div className="flex flex-col items-center gap-3 py-4 text-center">
-        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-50">
-          <Clock size={20} className="text-amber-600" />
+        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-50">
+          <MailCheck size={20} className="text-brand-700" />
         </div>
-        <h2 className="text-sm font-bold text-stone-900">Your instructor account is pending approval</h2>
+        <h2 className="text-sm font-bold text-stone-900">Check your email</h2>
         <p className="text-xs text-stone-500">
-          Thanks for signing up, {form.name.split(" ")[0]}. An admin must approve instructor accounts before you can sign in. You'll be able to log in as soon as you're approved.
+          Thanks for signing up, {form.name.split(" ")[0]}. We've sent a link to <span className="font-semibold text-stone-700">{form.email.trim()}</span> —
+          open it to verify your email, then sign in.
         </p>
+        {form.role === "trainer" && (
+          <p className="flex items-start gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-left text-xs text-amber-900">
+            <Clock size={13} className="mt-0.5 shrink-0 text-amber-600" />
+            An admin also needs to approve instructor accounts before you can sign in.
+          </p>
+        )}
+        <ResendVerification email={form.email.trim()} className="w-full" />
         <button
           onClick={onSignedUp}
           className="mt-2 flex items-center gap-1.5 rounded-lg bg-brand-700 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-800"

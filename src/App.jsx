@@ -5,6 +5,7 @@ import Sidebar from "./components/Sidebar";
 import PublicShell from "./components/PublicShell";
 import LoginPage from "./pages/LoginPage";
 import AcceptInvitationPage from "./pages/AcceptInvitationPage";
+import VerifyEmailPage from "./pages/VerifyEmailPage";
 import LandingPage from "./pages/LandingPage";
 import PendingApprovalPage from "./pages/PendingApprovalPage";
 import LearnerDashboard from "./pages/LearnerDashboard";
@@ -265,6 +266,8 @@ export default function App() {
   const token = useSelector(selectAuthToken);
   const location = useLocation();
   const inviteToken = invitationToken(location);
+  // The email-verification link: {app}/verify-email?token=…
+  const verifyToken = matchPath("/verify-email", location.pathname) ? new URLSearchParams(location.search).get("token") || "" : null;
 
   // Validate a persisted token once on load (and pick up any status change
   // since last visit); the API client signs the user out if it's expired.
@@ -278,6 +281,15 @@ export default function App() {
       <>
         <ToastContainer />
         <AcceptInvitationPage token={inviteToken} />
+      </>
+    );
+  }
+
+  if (verifyToken !== null) {
+    return (
+      <>
+        <ToastContainer />
+        <VerifyEmailPage token={verifyToken} />
       </>
     );
   }

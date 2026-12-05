@@ -159,6 +159,14 @@ export const reviewCourse = apiThunk("courses/review", ({ courseId, status, reas
 
 export const submitCourse = apiThunk("courses/submit", ({ courseId }) => coursesApi.submitCourse(courseId));
 
+// The curriculum outline (topic titles, lesson counts) shown before
+// enrolling. It comes with the course detail: the public one when signed
+// out, the user one otherwise.
+export const fetchCourseOutline = apiThunk("courses/fetchOutline", async (courseId, { getState }) => {
+  const guard = guardOf(getState);
+  return guard === "user" ? coursesApi.getCourse("user", courseId) : coursesApi.getPublicCourse(courseId);
+});
+
 // Admin: publish a course straight away. Approval is only accepted from
 // pending, so a draft or denied course is submitted first.
 export const publishCourse = apiThunk("courses/publish", async ({ courseId }, { getState }) => {
@@ -278,6 +286,7 @@ function upsert(state, apiCourse) {
     averageRating: incoming.averageRating === undefined ? existing.averageRating : incoming.averageRating,
     ratingsCount: incoming.ratingsCount === undefined ? existing.ratingsCount : incoming.ratingsCount,
     topics: existing.topics,
+    outline: incoming.outline === undefined ? existing.outline : incoming.outline,
     quiz: existing.quiz,
     revision: existing.revision,
     certificate: existing.certificate,
@@ -354,6 +363,7 @@ const coursesSlice = createSlice({
       })
       .addCase(submitCourse.fulfilled, (state, action) => upsert(state, action.payload))
       .addCase(publishCourse.fulfilled, (state, action) => upsert(state, action.payload))
+      .addCase(fetchCourseOutline.fulfilled, (state, action) => upsert(state, action.payload))
       .addCase(setCourseOwner.fulfilled, (state, action) => upsert(state, action.payload))
       .addCase(deleteCourse.fulfilled, (state, action) => {
         state.courses = state.courses.filter((c) => c.id !== action.payload.courseId);

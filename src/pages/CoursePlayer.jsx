@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { CheckCircle2, Circle, PlayCircle, FileText, File, HelpCircle, ArrowLeft, ArrowRight, Lock, Tag, ExternalLink, Paperclip, Download, Layers, Clock, Award, Eye, Loader2, X } from "lucide-react";
-import { selectCourseById, selectCoursesStatus, fetchCourseContent } from "../store/slices/coursesSlice";
+import { selectCourseById, selectCoursesStatus, fetchCourseContent, fetchCourseOutline } from "../store/slices/coursesSlice";
 import { selectCurrentUser } from "../store/slices/authSlice";
 import { selectAssignmentsByCourse } from "../store/slices/assignmentsSlice";
 import { selectEnrollment, enrollInCourse, completeLesson, fetchEnrollment, saveLessonProgress } from "../store/slices/enrollmentsSlice";
@@ -720,11 +720,20 @@ function CourseCertificate({ courseId, justCompleted, className = "" }) {
   );
 }
 
-function CourseOverview({ course, topics, currentUser, enrollment, enrolling, onEnroll, onBack }) {
+function CourseOverview({ course, topics: contentTopics, currentUser, enrollment, enrolling, onEnroll, onBack }) {
   const navigate = useNavigate();
+  const dispatch = useDispatch();
   const goTo = (tab) => navigate("/login", { state: { from: `/course/${course.id}`, tab } });
   const handleEnroll = () => onEnroll();
-  const topicsKnown = course.contentStatus === "succeeded";
+  // What the course covers, before enrolling: the curriculum outline from
+  // the course detail (topic titles and lesson counts). Loaded content, when
+  // there is any, has the same topics.
+  useEffect(() => {
+    dispatch(fetchCourseOutline(course.id));
+  }, [dispatch, course.id]);
+  const topics = contentTopics.length ? contentTopics : course.outline ?? [];
+  const topicsKnown = course.contentStatus === "succeeded" || course.outline !== undefined;
+  const lessonCountOf = (topic) => topic.lessonsCount ?? topic.lessons?.length ?? null;
 
   return (
     <div className="h-full min-h-0 flex-1 overflow-y-auto bg-stone-50">
@@ -788,18 +797,36 @@ function CourseOverview({ course, topics, currentUser, enrollment, enrolling, on
               <p className="mt-0.5 text-xs text-stone-400">
                 {enrollment
                   ? "You're enrolled, but the course materials couldn't be loaded. Refresh the page to try again."
+                  : topics.length
+                  ? "What this course teaches. Enroll to unlock the lessons."
                   : "Enroll to unlock the course materials."}
               </p>
               <ol className="mt-4 divide-y divide-stone-100">
                 {topics.map((topic, i) => (
-                  <li key={topic.id} className="flex items-center gap-3 py-3">
+                  <li key={topic.id} className="flex items-start gap-3 py-3">
                     <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-xs font-bold text-brand-700">
                       {i + 1}
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold text-stone-800">{topic.title}</p>
                       {topic.description && <p className="mt-0.5 text-xs text-stone-500">{topic.description}</p>}
+                      {topic.lessons?.length > 0 && (
+                        <ul className="mt-1.5 space-y-0.5">
+                          {topic.lessons.map((lesson) => (
+                            <li key={lesson.id} className="flex items-center gap-1.5 text-xs text-stone-500">
+                              <Lock size={10} className="shrink-0 text-stone-300" />
+                              <span className="truncate">{lesson.title}</span>
+                              {lesson.durationMins > 0 && <span className="shrink-0 text-stone-400">· {lesson.durationMins} min</span>}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
                     </div>
+                    {lessonCountOf(topic) !== null && (
+                      <span className="shrink-0 text-[11px] font-medium text-stone-400">
+                        {lessonCountOf(topic)} lesson{lessonCountOf(topic) === 1 ? "" : "s"}
+                      </span>
+                    )}
                     <Lock size={13} className="shrink-0 text-stone-300" />
                   </li>
                 ))}
